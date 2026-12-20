@@ -1,8 +1,15 @@
 
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import NavBar from "@/components/Landing Page/NavBar";
+import JobDetailsModal from "@/components/Jobs/JobDetailsModal";
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000"
@@ -12,29 +19,41 @@ const JOBS_API = `${API_BASE_URL}/api/jobs/`;
 
 const getValue = (...values) => {
   const value = values.find(
-    (item) => item !== undefined && item !== null && String(item).trim() !== ""
+    (item) =>
+      item !== undefined &&
+      item !== null &&
+      String(item).trim() !== ""
   );
 
   return value === undefined ? "" : String(value);
 };
 
 const getJobTitle = (job) =>
-  getValue(job.job_title, job.title, job.name) || "Untitled Position";
+  getValue(job.job_title, job.title, job.name) ||
+  "Untitled Position";
 
 const getJobDescription = (job) =>
-  getValue(job.job_description, job.description, job.job_summary) ||
-  "No description available.";
+  getValue(
+    job.job_description,
+    job.description,
+    job.job_summary
+  ) || "No description available.";
 
-const getJobId = (job) => getValue(job.job_id, job.id);
+const getJobId = (job) =>
+  getValue(job.job_id, job.id);
 
 const getExperience = (job) =>
-  getValue(job.required_experience, job.experience_required);
+  getValue(
+    job.required_experience,
+    job.experience_required
+  );
 
 const getDeadline = (job) =>
-  getValue(job.due_date, job.application_deadline, job.deadline);
-
-const getMinimumScore = (job) =>
-  getValue(job.minimum_score, job.min_score);
+  getValue(
+    job.due_date,
+    job.application_deadline,
+    job.deadline
+  );
 
 const getJobType = (job) =>
   getValue(job.employment_type, job.job_type);
@@ -44,6 +63,7 @@ const Page = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedJob, setSelectedJob] = useState(null);
 
   // Fetch jobs from Django API
   const fetchJobs = useCallback(async () => {
@@ -58,7 +78,9 @@ const Page = () => {
       const result = await response.json();
 
       if (!response.ok || result?.success === false) {
-        throw new Error(result?.message || "Unable to fetch jobs.");
+        throw new Error(
+          result?.message || "Unable to fetch jobs."
+        );
       }
 
       const jobsData = Array.isArray(result?.data)
@@ -80,6 +102,11 @@ const Page = () => {
     fetchJobs();
   }, [fetchJobs]);
 
+  // Close job details modal
+  const closeModal = useCallback(() => {
+    setSelectedJob(null);
+  }, []);
+
   // Filter jobs
   const filteredJobs = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
@@ -97,45 +124,40 @@ const Page = () => {
 
   return (
     <div className="min-h-screen bg-[#F4F6FB] text-slate-900">
-
       {/* Navigation Bar */}
       <NavBar />
 
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#101A38] via-[#172B55] to-[#243B75]">
-
-        <div className="absolute top-0 right-0 h-80 w-80 rounded-full bg-blue-400/10 blur-3xl" />
+        <div className="absolute right-0 top-0 h-80 w-80 rounded-full bg-blue-400/10 blur-3xl" />
 
         <div className="absolute bottom-0 left-1/3 h-64 w-64 rounded-full bg-violet-400/10 blur-3xl" />
 
-        <div className="relative max-w-7xl mx-auto px-5 py-16 md:py-20">
-
+        <div className="relative mx-auto max-w-7xl px-5 py-16 md:py-20">
           <div className="max-w-3xl">
-
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/15 text-blue-200 text-xs font-semibold tracking-wider mb-6">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold tracking-wider text-blue-200">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
               CAREER OPPORTUNITIES
             </div>
 
-            <h1 className="text-4xl md:text-6xl font-bold text-white leading-tight">
+            <h1 className="text-4xl font-bold leading-tight text-white md:text-6xl">
               Discover Your
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-blue-300 to-violet-300">
+              <span className="block bg-gradient-to-r from-blue-300 to-violet-300 bg-clip-text text-transparent">
                 Next Opportunity
               </span>
             </h1>
 
-            <p className="mt-6 text-slate-300 text-base md:text-lg leading-8 max-w-2xl">
+            <p className="mt-6 max-w-2xl text-base leading-8 text-slate-300 md:text-lg">
               Explore exciting career opportunities, discover new
               possibilities and find the right job to build your future.
             </p>
 
-            <div className="flex flex-wrap gap-8 mt-9">
-
+            <div className="mt-9 flex flex-wrap gap-8">
               <div>
                 <h3 className="text-3xl font-bold text-white">
                   {jobs.length}
                 </h3>
-                <p className="text-sm text-slate-300 mt-1">
+                <p className="mt-1 text-sm text-slate-300">
                   Available Jobs
                 </p>
               </div>
@@ -146,26 +168,21 @@ const Page = () => {
                 <h3 className="text-3xl font-bold text-white">
                   JobNest
                 </h3>
-                <p className="text-sm text-slate-300 mt-1">
+                <p className="mt-1 text-sm text-slate-300">
                   Your Career Partner
                 </p>
               </div>
-
             </div>
           </div>
         </div>
       </section>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-5 pb-20">
-
+      <main className="mx-auto max-w-7xl px-5 pb-20">
         {/* Search Panel */}
-        <div className="relative -mt-8 bg-white rounded-2xl border border-slate-200 shadow-lg shadow-slate-900/5 p-5 md:p-6">
-
-          <div className="flex flex-col md:flex-row gap-4">
-
-            <div className="flex-1 relative">
-
+        <div className="relative -mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-lg shadow-slate-900/5 md:p-6">
+          <div className="flex flex-col gap-4 md:flex-row">
+            <div className="relative flex-1">
               <svg
                 className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
                 width="21"
@@ -184,26 +201,25 @@ const Page = () => {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search by job title, description or type..."
-                className="w-full pl-12 pr-5 py-4 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-4 pl-12 pr-5 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
               />
             </div>
 
             <button
+              type="button"
               onClick={fetchJobs}
               disabled={loading}
-              className="px-7 py-4 rounded-xl bg-[#1E3A8A] text-white font-semibold text-sm hover:bg-blue-800 disabled:opacity-50"
+              className="rounded-xl bg-[#1E3A8A] px-7 py-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
             >
               {loading ? "Loading..." : "Refresh Jobs"}
             </button>
-
           </div>
         </div>
 
         {/* Section Heading */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mt-14 mb-8">
-
+        <div className="mb-8 mt-14 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-bold tracking-widest uppercase text-blue-600 mb-2">
+            <p className="mb-2 text-xs font-bold uppercase tracking-widest text-blue-600">
               Find Your Career
             </p>
 
@@ -211,82 +227,77 @@ const Page = () => {
               Explore Available Jobs
             </h2>
 
-            <p className="text-sm text-slate-500 mt-2">
+            <p className="mt-2 text-sm text-slate-500">
               Browse opportunities that match your interests and skills.
             </p>
           </div>
 
-          <div className="bg-blue-50 border border-blue-100 rounded-xl px-5 py-3">
+          <div className="rounded-xl border border-blue-100 bg-blue-50 px-5 py-3">
             <span className="text-2xl font-bold text-blue-700">
               {loading ? "..." : filteredJobs.length}
             </span>
 
-            <span className="text-sm text-blue-700 ml-2">
+            <span className="ml-2 text-sm text-blue-700">
               Jobs Found
             </span>
           </div>
-
         </div>
 
         {/* Loading State */}
         {loading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
               <div
                 key={index}
-                className="bg-white rounded-2xl border border-slate-200 p-6"
+                className="rounded-2xl border border-slate-200 bg-white p-6"
               >
-                <div className="h-12 w-12 rounded-xl bg-slate-100 mb-5" />
-                <div className="h-5 w-3/4 rounded bg-slate-100 mb-4" />
-                <div className="h-3 w-full rounded bg-slate-100 mb-3" />
-                <div className="h-3 w-5/6 rounded bg-slate-100 mb-8" />
+                <div className="mb-5 h-12 w-12 rounded-xl bg-slate-100" />
+                <div className="mb-4 h-5 w-3/4 rounded bg-slate-100" />
+                <div className="mb-3 h-3 w-full rounded bg-slate-100" />
+                <div className="mb-8 h-3 w-5/6 rounded bg-slate-100" />
                 <div className="h-10 w-full rounded-lg bg-slate-100" />
               </div>
             ))}
-
           </div>
         )}
 
         {/* Error State */}
         {!loading && error && (
-          <div className="bg-white border border-red-200 rounded-2xl p-10 text-center">
-
-            <div className="w-14 h-14 mx-auto rounded-full bg-red-50 flex items-center justify-center text-red-600 text-2xl">
+          <div className="rounded-2xl border border-red-200 bg-white p-10 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-2xl text-red-600">
               !
             </div>
 
-            <h3 className="text-xl font-bold text-slate-800 mt-5">
+            <h3 className="mt-5 text-xl font-bold text-slate-800">
               Unable to Load Jobs
             </h3>
 
-            <p className="text-sm text-slate-500 mt-2">
+            <p className="mt-2 text-sm text-slate-500">
               {error}
             </p>
 
             <button
+              type="button"
               onClick={fetchJobs}
-              className="mt-6 px-6 py-3 bg-blue-700 text-white rounded-xl hover:bg-blue-800"
+              className="mt-6 rounded-xl bg-blue-700 px-6 py-3 text-white hover:bg-blue-800"
             >
               Try Again
             </button>
-
           </div>
         )}
 
         {/* Empty State */}
         {!loading && !error && filteredJobs.length === 0 && (
-          <div className="bg-white border border-slate-200 rounded-2xl py-16 px-6 text-center">
-
-            <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto text-3xl">
+          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-3xl text-blue-600">
               <span>⌕</span>
             </div>
 
-            <h3 className="text-xl font-bold text-slate-800 mt-5">
+            <h3 className="mt-5 text-xl font-bold text-slate-800">
               No Jobs Found
             </h3>
 
-            <p className="text-sm text-slate-500 mt-2">
+            <p className="mt-2 text-sm text-slate-500">
               {searchTerm
                 ? "Try another keyword to find matching opportunities."
                 : "There are currently no available jobs."}
@@ -294,41 +305,35 @@ const Page = () => {
 
             {searchTerm && (
               <button
+                type="button"
                 onClick={() => setSearchTerm("")}
-                className="mt-5 text-blue-700 font-semibold hover:text-blue-900"
+                className="mt-5 font-semibold text-blue-700 hover:text-blue-900"
               >
                 Clear Search
               </button>
             )}
-
           </div>
         )}
 
         {/* Jobs Grid */}
         {!loading && !error && filteredJobs.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {filteredJobs.map((job, index) => {
-
               const jobId = getJobId(job);
               const title = getJobTitle(job);
               const description = getJobDescription(job);
               const experience = getExperience(job);
               const deadline = getDeadline(job);
-              const minimumScore = getMinimumScore(job);
               const jobType = getJobType(job);
 
               return (
                 <article
                   key={jobId || index}
-                  className="group relative bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-lg hover:border-blue-200"
+                  className="group relative rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-blue-200 hover:shadow-lg"
                 >
-
                   {/* Card Top */}
-                  <div className="flex items-start justify-between gap-3 mb-6">
-
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 flex items-center justify-center text-white">
-
+                  <div className="mb-6 flex items-start justify-between gap-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 text-white">
                       <svg
                         width="24"
                         height="24"
@@ -337,43 +342,46 @@ const Page = () => {
                         stroke="currentColor"
                         strokeWidth="1.8"
                       >
-                        <rect x="3" y="7" width="18" height="13" rx="2" />
+                        <rect
+                          x="3"
+                          y="7"
+                          width="18"
+                          height="13"
+                          rx="2"
+                        />
                         <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                         <path d="M3 12h18M10 12v2h4v-2" />
                       </svg>
-
                     </div>
 
                     {jobType && (
-                      <span className="px-3 py-2 bg-blue-50 text-blue-700 border border-blue-100 rounded-full text-xs font-semibold">
+                      <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">
                         {jobType}
                       </span>
                     )}
-
                   </div>
 
                   {/* Job Title */}
-                  <h3 className="text-xl font-bold text-slate-900 leading-snug group-hover:text-blue-700">
+                  <h3 className="text-xl font-bold leading-snug text-slate-900 group-hover:text-blue-700">
                     {title}
                   </h3>
 
                   {jobId && (
-                    <p className="text-xs text-slate-400 mt-2">
+                    <p className="mt-2 text-xs text-slate-400">
                       Job Reference: #{jobId}
                     </p>
                   )}
 
                   {/* Job Description */}
-                  <p className="text-sm text-slate-500 leading-7 mt-4 line-clamp-4 min-h-[112px]">
+                  <p className="mt-4 min-h-[112px] line-clamp-4 text-sm leading-7 text-slate-500">
                     {description}
                   </p>
 
                   {/* Job Details */}
-                  <div className="border-t border-slate-100 mt-5 pt-5 space-y-4">
-
+                  <div className="mt-5 space-y-4 border-t border-slate-100 pt-5">
                     {experience && (
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 flex items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
                           <span>⌛</span>
                         </div>
 
@@ -390,7 +398,7 @@ const Page = () => {
 
                     {deadline && (
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 flex items-center justify-center rounded-lg bg-violet-50 text-violet-700">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-50 text-violet-700">
                           <span>▦</span>
                         </div>
 
@@ -404,55 +412,49 @@ const Page = () => {
                         </div>
                       </div>
                     )}
-
-                    {minimumScore !== "" && (
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 flex items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                          <span>◎</span>
-                        </div>
-
-                        <div>
-                          <p className="text-xs text-slate-400">
-                            Minimum Score
-                          </p>
-                          <p className="text-sm font-semibold text-slate-700">
-                            {minimumScore}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-
                   </div>
 
                   {/* Card Footer */}
-                  <div className="border-t border-slate-100 mt-6 pt-5 flex items-center justify-between">
-
-                    <span className="text-xs text-slate-400 font-medium">
+                  <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-5">
+                    <span className="text-xs font-medium text-slate-400">
                       JobNest Opportunity
                     </span>
 
                     <span className="text-sm font-semibold text-blue-700">
                       Job #{jobId || index + 1}
                     </span>
-
                   </div>
 
+                  {/* Learn More Button */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedJob(job)}
+                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800"
+                  >
+                    Learn More
+                    <span>→</span>
+                  </button>
                 </article>
               );
             })}
-
           </div>
         )}
-
       </main>
 
+      {/* Job Details Modal */}
+      {selectedJob && (
+        <JobDetailsModal
+          job={selectedJob}
+          onClose={closeModal}
+        />
+      )}
+
       {/* Footer */}
-      <footer className="bg-[#101A38] py-7 px-5 text-center">
+      <footer className="bg-[#101A38] px-5 py-7 text-center">
         <p className="text-sm text-slate-400">
           © {new Date().getFullYear()} JobNest. All rights reserved.
         </p>
       </footer>
-
     </div>
   );
 };
