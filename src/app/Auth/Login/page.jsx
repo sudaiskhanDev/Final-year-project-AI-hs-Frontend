@@ -173,8 +173,8 @@ const Page = () => {
 
   const getRedirectPath = (user) => {
     if (!user) return "/";
-    if (user.role === "hr") return "/HR/Dashboard";
-    if (user.role === "admin") return "/Admin/Dashboard";
+    if (user.role === "hr") return "/hr/dashboard";
+    if (user.role === "admin") return "/admin/dashboard";
     return "/"; // candidate → home
   };
 
