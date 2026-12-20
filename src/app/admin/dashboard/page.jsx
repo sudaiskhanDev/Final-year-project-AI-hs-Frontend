@@ -7,6 +7,7 @@ import Sidebar from "@/components/Admin/Sidebar";
 import Users from "@/components/Admin/Users";
 import HRProfiles from "@/components/Admin/HRProfiles";
 import CandidateProfiles from "@/components/Admin/CandidateProfiles";
+import CandidateInformation from "@/components/Admin/CandidateInformation/CandidateInformation";
 
 export default function AdminDashboard() {
   const [activeSection, setActiveSection] = useState("dashboard");
@@ -21,6 +22,9 @@ export default function AdminDashboard() {
 
       case "candidate-profiles":
         return <CandidateProfiles />;
+
+      case "candidate-information":
+        return <CandidateInformation />;
 
       default:
         return (

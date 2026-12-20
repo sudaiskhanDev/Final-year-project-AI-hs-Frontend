@@ -9,6 +9,7 @@ const Sidebar = ({ activeSection, setActiveSection }) => {
     { id: "users", label: "Manage Users", icon: "♙" },
     { id: "hr-profiles", label: "HR Profiles", icon: "▤" },
     { id: "candidate-profiles", label: "Candidate Profiles", icon: "♧" },
+    { id: "candidate-information", label: "Candidate Information", icon: "▣" },
   ];
 
   return (
