@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from "react";
@@ -8,6 +7,7 @@ import Users from "@/components/Admin/Users";
 import HRProfiles from "@/components/Admin/HRProfiles";
 import CandidateProfiles from "@/components/Admin/CandidateProfiles";
 import CandidateInformation from "@/components/Admin/CandidateInformation/CandidateInformation";
+import MasterData from "@/components/Admin/MasterData/MasterData";
 
 export default function AdminDashboard() {
   const [activeSection, setActiveSection] = useState("dashboard");
@@ -25,6 +25,9 @@ export default function AdminDashboard() {
 
       case "candidate-information":
         return <CandidateInformation />;
+
+      case "master-data":
+        return <MasterData />;
 
       default:
         return (

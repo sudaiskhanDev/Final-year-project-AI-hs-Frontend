@@ -10,6 +10,7 @@ const Sidebar = ({ activeSection, setActiveSection }) => {
     { id: "hr-profiles", label: "HR Profiles", icon: "▤" },
     { id: "candidate-profiles", label: "Candidate Profiles", icon: "♧" },
     { id: "candidate-information", label: "Candidate Information", icon: "▣" },
+    { id: "master-data", label: "Master Data", icon: "▦" },
   ];
 
   return (
