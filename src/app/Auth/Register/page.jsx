@@ -4,13 +4,14 @@ import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-// Backend URL — env variable se, fallback localhost
+// Backend URL
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 // ============================================================
-// REALISTIC MATTE-BLACK 3D CUBE COMPONENT (Reference Style)
+// MATTE ESPRESSO 3D CUBE COMPONENT
 // ============================================================
+
 const MatteCube = ({
   size = 80,
   className = "",
@@ -20,37 +21,31 @@ const MatteCube = ({
   const half = size / 2;
 
   const faces = [
-    // Front
     {
       transform: `translateZ(${half}px)`,
       background:
-        "radial-gradient(circle at 25% 25%, #46464a 0%, #27272a 55%, #18181b 100%)",
+        "radial-gradient(circle at 25% 25%, #67564C 0%, #382D29 55%, #211A18 100%)",
     },
-    // Back
     {
       transform: `rotateY(180deg) translateZ(${half}px)`,
-      background: "linear-gradient(135deg, #1c1c1f 0%, #09090b 100%)",
+      background: "linear-gradient(135deg, #302724 0%, #171210 100%)",
     },
-    // Right
     {
       transform: `rotateY(90deg) translateZ(${half}px)`,
-      background: "linear-gradient(135deg, #2e2e32 0%, #141417 100%)",
+      background: "linear-gradient(135deg, #514039 0%, #251D19 100%)",
     },
-    // Left
     {
       transform: `rotateY(-90deg) translateZ(${half}px)`,
-      background: "linear-gradient(135deg, #202024 0%, #0d0d10 100%)",
+      background: "linear-gradient(135deg, #392D28 0%, #1C1614 100%)",
     },
-    // Top
     {
       transform: `rotateX(90deg) translateZ(${half}px)`,
       background:
-        "radial-gradient(circle at 35% 35%, #56565c 0%, #323236 60%, #1f1f22 100%)",
+        "radial-gradient(circle at 35% 35%, #77665A 0%, #493A32 60%, #29201C 100%)",
     },
-    // Bottom
     {
       transform: `rotateX(-90deg) translateZ(${half}px)`,
-      background: "linear-gradient(135deg, #111114 0%, #050507 100%)",
+      background: "linear-gradient(135deg, #241B18 0%, #100D0C 100%)",
     },
   ];
 
@@ -64,9 +59,9 @@ const MatteCube = ({
         zIndex,
       }}
     >
-      {/* Soft Diffused Ambient Shadow */}
+      {/* Ambient Shadow */}
       <div
-        className="absolute rounded-full bg-black/30 blur-2xl"
+        className="absolute rounded-full bg-[#281E1C]/30 blur-2xl"
         style={{
           width: size * 1.15,
           height: size * 1.15,
@@ -95,7 +90,7 @@ const MatteCube = ({
               transform: face.transform,
               borderRadius: "8px",
               boxShadow:
-                "inset 0 0 0 1px rgba(255,255,255,0.08), inset 0 0 12px rgba(0,0,0,0.65)",
+                "inset 0 0 0 1px rgba(255,255,255,0.09), inset 0 0 12px rgba(0,0,0,0.65)",
             }}
           />
         ))}
@@ -103,6 +98,10 @@ const MatteCube = ({
     </div>
   );
 };
+
+// ============================================================
+// REGISTER PAGE
+// ============================================================
 
 const Page = () => {
   const router = useRouter();
@@ -123,13 +122,14 @@ const Page = () => {
   const [fieldErrors, setFieldErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
 
-  // Redirect timer cleanup ke liye
+  // Redirect timer cleanup
   const redirectTimerRef = useRef(null);
 
-  // Unmount pe timer clear karo
   useEffect(() => {
     return () => {
-      if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
     };
   }, []);
 
@@ -145,7 +145,6 @@ const Page = () => {
       [name]: value,
     }));
 
-    // Field error clear karo us field ke liye
     if (fieldErrors[name]) {
       setFieldErrors((prev) => {
         const copy = { ...prev };
@@ -168,12 +167,13 @@ const Page = () => {
 
     if (!formData.email.trim()) {
       errors.email = "Email is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+    } else if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())
+    ) {
       errors.email = "Please enter a valid email address.";
     }
 
     if (formData.phone_no.trim()) {
-      // Basic phone format check (digits, +, spaces, dashes, parens)
       if (!/^[+]?[\d\s\-()]{7,20}$/.test(formData.phone_no.trim())) {
         errors.phone_no = "Please enter a valid phone number.";
       }
@@ -205,8 +205,8 @@ const Page = () => {
     setSuccessMessage("");
     setFieldErrors({});
 
-    // Client-side validation
     const errors = validateForm();
+
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       setErrorMessage("Please fix the errors below.");
@@ -227,28 +227,30 @@ const Page = () => {
           phone_no: formData.phone_no.trim() || null,
           password: formData.password,
           confirm_password: formData.confirm_password,
-          role: "candidate", // hardcoded — security ke liye
+          role: "candidate",
         }),
       });
 
-      // Response JSON parse karo (agar backend ne JSON return kiya)
       let data = null;
+
       try {
         data = await response.json();
       } catch {
-        // JSON parse fail — server error ya empty response
+        // JSON parse failed
       }
 
-      // ---- Error case ----
       if (!response.ok || !data?.success) {
-        // Backend validation errors (field-specific)
         if (data?.data && typeof data.data === "object") {
           const backendFieldErrors = {};
+
           Object.keys(data.data).forEach((key) => {
             const val = data.data[key];
-            // DRF errors array ya string ho sakte hain
-            backendFieldErrors[key] = Array.isArray(val) ? val[0] : String(val);
+
+            backendFieldErrors[key] = Array.isArray(val)
+              ? val[0]
+              : String(val);
           });
+
           setFieldErrors(backendFieldErrors);
         }
 
@@ -258,7 +260,6 @@ const Page = () => {
         );
       }
 
-      // ---- Success case ----
       setSuccessMessage(
         data?.message || "Registration successful! Redirecting to login..."
       );
@@ -272,13 +273,15 @@ const Page = () => {
         confirm_password: "",
       });
 
-      // Redirect after 1.5s — timer save karo cleanup ke liye
+      // Redirect after 1.5 seconds
       redirectTimerRef.current = setTimeout(() => {
         router.push("/Auth/Login");
       }, 1500);
     } catch (error) {
-      // Network error (fetch throw) ya upar throw kiya hua Error
-      if (error.name === "TypeError" && error.message.includes("fetch")) {
+      if (
+        error.name === "TypeError" &&
+        error.message.includes("fetch")
+      ) {
         setErrorMessage(
           "Unable to connect to server. Please check your internet connection and try again."
         );
@@ -292,15 +295,21 @@ const Page = () => {
     }
   };
 
-  // Minimal underline input style (Exact Reference Match)
+  // ============================================================
+  // INPUT STYLING
+  // ============================================================
+
   const getInputClass = (hasError) =>
-    `w-full border-b bg-transparent pb-1.5 pt-1 text-[13px] text-neutral-900 placeholder:text-neutral-400/70 transition-colors focus:outline-none disabled:opacity-50 ${
+    `w-full border-b bg-transparent pb-2 pt-1 text-[13px] text-[#281E1C] placeholder:text-[#A39A92] transition-colors focus:outline-none disabled:opacity-50 ${
       hasError
         ? "border-red-500 focus:border-red-600"
-        : "border-neutral-500/80 hover:border-neutral-700 focus:border-black"
+        : "border-[#B9AEA5] hover:border-[#76645A] focus:border-[#281E1C]"
     }`;
 
-  // Eye Icon helper
+  // ============================================================
+  // EYE ICON
+  // ============================================================
+
   const EyeIcon = ({ visible }) =>
     visible ? (
       <svg
@@ -343,15 +352,16 @@ const Page = () => {
   // ============================================================
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#d7d8dc] px-4 py-12 font-sans text-neutral-900">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#EAEAE8] px-4 py-12 font-sans text-[#281E1C]">
 
-      {/* Studio Soft Light Gradient Background */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,_#e7e8eb_0%,_#d7d8dc_52%,_#c8cacf_100%)]" />
+      {/* Warm Studio Background */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,_#F5F3F0_0%,_#EAEAE8_52%,_#D8D5D0_100%)]" />
+
+      {/* Soft Ambient Lighting */}
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/30 blur-[100px]" />
 
       {/* ================= CENTRAL 3D CUBES SCENE ================= */}
       <div className="relative flex w-full max-w-[780px] items-center justify-center py-6 sm:py-10">
-
-        {/* --- CUBES BEHIND / AROUND FROSTED CARD --- */}
 
         {/* Top-Left Tiny Cube */}
         <MatteCube
@@ -369,7 +379,7 @@ const Page = () => {
           rotate="rotateX(-22deg) rotateY(-28deg) rotateZ(12deg)"
         />
 
-        {/* Top-Right Giant Cube (Partially Behind Frosted Card) */}
+        {/* Top-Right Giant Cube */}
         <MatteCube
           size={164}
           zIndex={5}
@@ -401,7 +411,7 @@ const Page = () => {
           rotate="rotateX(24deg) rotateY(38deg) rotateZ(-18deg)"
         />
 
-        {/* Bottom-Center Large Cube (Tucked Under/Behind Card) */}
+        {/* Bottom-Center Large Cube */}
         <MatteCube
           size={146}
           zIndex={5}
@@ -425,53 +435,61 @@ const Page = () => {
           rotate="rotateX(-20deg) rotateY(45deg) rotateZ(12deg)"
         />
 
-        {/* ================= CENTRAL FROSTED GLASS REGISTER CARD (z-20) ================= */}
-        <div className="relative z-20 w-full max-w-[430px] rounded-[22px] border border-white/55 bg-[#ececef]/72 px-6 py-7 shadow-[0_28px_65px_-15px_rgba(0,0,0,0.32)] backdrop-blur-[14px] sm:px-8 sm:py-8">
+        {/* ================= FROSTED GLASS REGISTER CARD ================= */}
+        <div className="relative z-20 w-full max-w-[430px] rounded-[28px] border border-white/80 bg-[#F8F7F4]/85 px-6 py-7 shadow-[0_28px_65px_-15px_rgba(40,30,28,0.16)] backdrop-blur-[24px] sm:px-8 sm:py-8">
 
-          {/* Subtle Brand Row */}
+          {/* Brand Row */}
           <div className="mb-4 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-widest text-neutral-500">
+            <span className="text-[11px] font-bold uppercase tracking-widest text-[#756258]">
               JobNest
             </span>
-            <span className="rounded-full border border-neutral-300/70 bg-white/50 px-2.5 py-0.5 text-[10px] font-medium text-neutral-600">
+
+            <span className="rounded-full border border-[#E2D8CF] bg-[#F0EAE4] px-2.5 py-1 text-[10px] font-semibold text-[#665348]">
               Candidate Sign Up
             </span>
           </div>
 
-          {/* Header — Reference Typography */}
+          {/* Header */}
           <div className="mb-5 text-left">
-            <h1 className="text-[23px] font-bold tracking-tight text-neutral-950 sm:text-[25px]">
+            <h1 className="text-[23px] font-bold tracking-tight text-[#281E1C] sm:text-[25px]">
               Create an account!
             </h1>
-            <p className="mt-0.5 text-xs text-neutral-500">
+
+            <p className="mt-1 text-xs text-[#89817A]">
               Join JobNest to find your dream job.
             </p>
           </div>
 
-          {/* Error / Success Messages */}
+          {/* Error Message */}
           {errorMessage && (
             <div className="mb-4 rounded-xl border border-red-200/80 bg-red-50/90 px-3 py-2 text-[11px] font-medium text-red-700">
               {errorMessage}
             </div>
           )}
 
+          {/* Success Message */}
           {successMessage && (
             <div className="mb-4 rounded-xl border border-emerald-200/80 bg-emerald-50/90 px-3 py-2 text-[11px] font-medium text-emerald-700">
               {successMessage}
             </div>
           )}
 
-          {/* Registration Form — Minimal Underline Inputs */}
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          {/* Registration Form */}
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-4"
+            noValidate
+          >
 
             {/* Full Name */}
             <div>
               <label
                 htmlFor="full_name"
-                className="mb-1 block text-[11px] font-medium text-neutral-700"
+                className="mb-1 block text-[11px] font-semibold text-[#51453E]"
               >
                 Full Name
               </label>
+
               <input
                 type="text"
                 id="full_name"
@@ -482,6 +500,7 @@ const Page = () => {
                 disabled={loading}
                 className={getInputClass(!!fieldErrors.full_name)}
               />
+
               {fieldErrors.full_name && (
                 <p className="mt-1 text-[10px] font-medium text-red-600">
                   {fieldErrors.full_name}
@@ -493,10 +512,11 @@ const Page = () => {
             <div>
               <label
                 htmlFor="email"
-                className="mb-1 block text-[11px] font-medium text-neutral-700"
+                className="mb-1 block text-[11px] font-semibold text-[#51453E]"
               >
                 Email
               </label>
+
               <input
                 type="email"
                 id="email"
@@ -507,6 +527,7 @@ const Page = () => {
                 disabled={loading}
                 className={getInputClass(!!fieldErrors.email)}
               />
+
               {fieldErrors.email && (
                 <p className="mt-1 text-[10px] font-medium text-red-600">
                   {fieldErrors.email}
@@ -518,11 +539,14 @@ const Page = () => {
             <div>
               <label
                 htmlFor="phone_no"
-                className="mb-1 block text-[11px] font-medium text-neutral-700"
+                className="mb-1 block text-[11px] font-semibold text-[#51453E]"
               >
                 Phone Number{" "}
-                <span className="font-normal text-neutral-400">(Optional)</span>
+                <span className="font-normal text-[#A39A92]">
+                  (Optional)
+                </span>
               </label>
+
               <input
                 type="tel"
                 id="phone_no"
@@ -533,6 +557,7 @@ const Page = () => {
                 disabled={loading}
                 className={getInputClass(!!fieldErrors.phone_no)}
               />
+
               {fieldErrors.phone_no && (
                 <p className="mt-1 text-[10px] font-medium text-red-600">
                   {fieldErrors.phone_no}
@@ -540,15 +565,18 @@ const Page = () => {
               )}
             </div>
 
-            {/* Password & Confirm Password — Side by Side on sm+ */}
+            {/* Password and Confirm Password */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+              {/* Password */}
               <div>
                 <label
                   htmlFor="password"
-                  className="mb-1 block text-[11px] font-medium text-neutral-700"
+                  className="mb-1 block text-[11px] font-semibold text-[#51453E]"
                 >
                   Password
                 </label>
+
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
@@ -558,18 +586,26 @@ const Page = () => {
                     value={formData.password}
                     onChange={handleChange}
                     disabled={loading}
-                    className={`${getInputClass(!!fieldErrors.password)} pr-7`}
+                    className={`${getInputClass(
+                      !!fieldErrors.password
+                    )} pr-7`}
                   />
+
                   <button
                     type="button"
                     tabIndex={-1}
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute bottom-2 right-0 text-neutral-400 transition hover:text-neutral-700"
+                    onClick={() =>
+                      setShowPassword((prev) => !prev)
+                    }
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    className="absolute bottom-2 right-0 text-[#A0978F] transition hover:text-[#281E1C]"
                   >
                     <EyeIcon visible={showPassword} />
                   </button>
                 </div>
+
                 {fieldErrors.password && (
                   <p className="mt-1 text-[10px] font-medium text-red-600">
                     {fieldErrors.password}
@@ -577,13 +613,15 @@ const Page = () => {
                 )}
               </div>
 
+              {/* Confirm Password */}
               <div>
                 <label
                   htmlFor="confirm_password"
-                  className="mb-1 block text-[11px] font-medium text-neutral-700"
+                  className="mb-1 block text-[11px] font-semibold text-[#51453E]"
                 >
                   Confirm Password
                 </label>
+
                 <div className="relative">
                   <input
                     type={showConfirmPassword ? "text" : "password"}
@@ -597,18 +635,24 @@ const Page = () => {
                       !!fieldErrors.confirm_password
                     )} pr-7`}
                   />
+
                   <button
                     type="button"
                     tabIndex={-1}
-                    onClick={() => setShowConfirmPassword((prev) => !prev)}
-                    aria-label={
-                      showConfirmPassword ? "Hide password" : "Show password"
+                    onClick={() =>
+                      setShowConfirmPassword((prev) => !prev)
                     }
-                    className="absolute bottom-2 right-0 text-neutral-400 transition hover:text-neutral-700"
+                    aria-label={
+                      showConfirmPassword
+                        ? "Hide password"
+                        : "Show password"
+                    }
+                    className="absolute bottom-2 right-0 text-[#A0978F] transition hover:text-[#281E1C]"
                   >
                     <EyeIcon visible={showConfirmPassword} />
                   </button>
                 </div>
+
                 {fieldErrors.confirm_password && (
                   <p className="mt-1 text-[10px] font-medium text-red-600">
                     {fieldErrors.confirm_password}
@@ -617,40 +661,46 @@ const Page = () => {
               </div>
             </div>
 
-            {/* Solid Black Pill Submit Button (Reference Match) */}
+            {/* Submit Button */}
             <button
               type="submit"
               disabled={loading}
-              className="mt-3 w-full rounded-full bg-black py-2.5 text-xs font-semibold tracking-wide text-white shadow-[0_10px_20px_-6px_rgba(0,0,0,0.6)] transition hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65"
+              className="mt-3 w-full rounded-full bg-[#281E1C] py-3 text-xs font-semibold tracking-wide text-white shadow-[0_10px_24px_-8px_rgba(40,30,28,0.45)] transition-all duration-300 hover:bg-[#493832] focus:outline-none focus:ring-2 focus:ring-[#756258] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65"
             >
               {loading ? "Creating Account..." : "Create an account"}
             </button>
           </form>
 
           {/* Footer Links */}
-          <div className="mt-5 space-y-1.5 text-center text-[11px] text-neutral-500">
+          <div className="mt-5 space-y-2 text-center text-[11px] text-[#89817A]">
             <p>
               Already have an account?{" "}
               <Link
                 href="/Auth/Login"
-                className="font-semibold text-black hover:underline"
+                className="font-bold text-[#281E1C] transition hover:text-[#806B5E] hover:underline"
               >
                 Sign in
               </Link>
             </p>
-            <p className="text-[10px] text-neutral-400">
+
+            <p className="text-[10px] text-[#A49C94]">
               By signing up you agree to our{" "}
-              <Link href="#" className="underline hover:text-neutral-700">
+              <Link
+                href="#"
+                className="underline transition hover:text-[#51453E]"
+              >
                 Terms
               </Link>{" "}
               &amp;{" "}
-              <Link href="#" className="underline hover:text-neutral-700">
+              <Link
+                href="#"
+                className="underline transition hover:text-[#51453E]"
+              >
                 Privacy Policy
               </Link>
               .
             </p>
           </div>
-
         </div>
       </div>
     </div>

@@ -4,6 +4,8 @@
 import React, { useState } from "react";
 
 import Sidebar from "@/components/Admin/Sidebar";
+import NavBar from "@/components/Landing Page/NavBar";
+import Dashboard from "@/components/Admin/Dashboard";
 import Users from "@/components/Admin/Users";
 import HRProfiles from "@/components/Admin/HRProfiles";
 import CandidateProfiles from "@/components/Admin/CandidateProfiles";
@@ -16,6 +18,9 @@ export default function AdminDashboard() {
 
   const renderSection = () => {
     switch (activeSection) {
+      case "dashboard":
+        return <Dashboard />;
+
       case "users":
         return <Users />;
 
@@ -35,29 +40,26 @@ export default function AdminDashboard() {
         return <Recruitment />;
 
       default:
-        return (
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">
-              Admin Dashboard
-            </h1>
-            <p className="mt-2 text-gray-600">
-              Welcome to the Admin Dashboard.
-            </p>
-          </div>
-        );
+        return <Dashboard />;
     }
   };
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
-      <Sidebar
-        activeSection={activeSection}
-        setActiveSection={setActiveSection}
-      />
+    <div className="min-h-screen bg-[#EAEAE8]">
 
-      <main className="flex-1 p-6 overflow-x-auto">
-        {renderSection()}
-      </main>
+      <NavBar />
+
+      <div className="flex min-h-screen">
+        <Sidebar
+          activeSection={activeSection}
+          setActiveSection={setActiveSection}
+        />
+
+        <main className="flex-1 p-6 overflow-x-auto">
+          {renderSection()}
+        </main>
+      </div>
+
     </div>
   );
 }

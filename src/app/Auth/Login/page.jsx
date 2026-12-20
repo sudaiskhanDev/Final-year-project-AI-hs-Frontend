@@ -4,13 +4,14 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-// Backend URL — env variable se, fallback localhost
+// Backend URL
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 // ============================================================
-// REALISTIC MATTE-BLACK 3D CUBE COMPONENT (Reference Style)
+// MATTE ESPRESSO 3D CUBE COMPONENT
 // ============================================================
+
 const MatteCube = ({
   size = 80,
   className = "",
@@ -19,37 +20,36 @@ const MatteCube = ({
 }) => {
   const half = size / 2;
 
-  // 6 faces with directional studio lighting to match reference matte black cubes
   const faces = [
-    // Front
     {
       transform: `translateZ(${half}px)`,
-      background: "radial-gradient(circle at 25% 25%, #46464a 0%, #27272a 55%, #18181b 100%)",
+      background:
+        "radial-gradient(circle at 25% 25%, #67564C 0%, #382D29 55%, #211A18 100%)",
     },
-    // Back
     {
       transform: `rotateY(180deg) translateZ(${half}px)`,
-      background: "linear-gradient(135deg, #1c1c1f 0%, #09090b 100%)",
+      background:
+        "linear-gradient(135deg, #302724 0%, #171210 100%)",
     },
-    // Right
     {
       transform: `rotateY(90deg) translateZ(${half}px)`,
-      background: "linear-gradient(135deg, #2e2e32 0%, #141417 100%)",
+      background:
+        "linear-gradient(135deg, #514039 0%, #251D19 100%)",
     },
-    // Left
     {
       transform: `rotateY(-90deg) translateZ(${half}px)`,
-      background: "linear-gradient(135deg, #202024 0%, #0d0d10 100%)",
+      background:
+        "linear-gradient(135deg, #392D28 0%, #1C1614 100%)",
     },
-    // Top
     {
       transform: `rotateX(90deg) translateZ(${half}px)`,
-      background: "radial-gradient(circle at 35% 35%, #56565c 0%, #323236 60%, #1f1f22 100%)",
+      background:
+        "radial-gradient(circle at 35% 35%, #77665A 0%, #493A32 60%, #29201C 100%)",
     },
-    // Bottom
     {
       transform: `rotateX(-90deg) translateZ(${half}px)`,
-      background: "linear-gradient(135deg, #111114 0%, #050507 100%)",
+      background:
+        "linear-gradient(135deg, #241B18 0%, #100D0C 100%)",
     },
   ];
 
@@ -63,9 +63,9 @@ const MatteCube = ({
         zIndex,
       }}
     >
-      {/* Soft Diffused Ground/Ambient Shadow */}
+      {/* Ambient Shadow */}
       <div
-        className="absolute rounded-full bg-black/30 blur-2xl"
+        className="absolute rounded-full bg-[#281E1C]/30 blur-2xl"
         style={{
           width: size * 1.15,
           height: size * 1.15,
@@ -94,7 +94,7 @@ const MatteCube = ({
               transform: face.transform,
               borderRadius: "8px",
               boxShadow:
-                "inset 0 0 0 1px rgba(255,255,255,0.08), inset 0 0 12px rgba(0,0,0,0.65)",
+                "inset 0 0 0 1px rgba(255,255,255,0.09), inset 0 0 12px rgba(0,0,0,0.65)",
             }}
           />
         ))}
@@ -102,6 +102,10 @@ const MatteCube = ({
     </div>
   );
 };
+
+// ============================================================
+// LOGIN PAGE
+// ============================================================
 
 const Page = () => {
   const router = useRouter();
@@ -117,9 +121,10 @@ const Page = () => {
   const [fieldErrors, setFieldErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
 
-  // Agar user already logged in hai, home pe redirect karo
+  // Redirect if already logged in
   useEffect(() => {
     const token = localStorage.getItem("accessToken");
+
     if (token) {
       router.replace("/");
     }
@@ -137,7 +142,6 @@ const Page = () => {
       [name]: value,
     }));
 
-    // Field error clear karo us field ke liye
     if (fieldErrors[name]) {
       setFieldErrors((prev) => {
         const copy = { ...prev };
@@ -156,7 +160,9 @@ const Page = () => {
 
     if (!formData.email.trim()) {
       errors.email = "Email is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+    } else if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())
+    ) {
       errors.email = "Please enter a valid email address.";
     }
 
@@ -175,7 +181,8 @@ const Page = () => {
     if (!user) return "/";
     if (user.role === "hr") return "/hr/dashboard";
     if (user.role === "admin") return "/admin/dashboard";
-    return "/"; // candidate → home
+
+    return "/";
   };
 
   // ============================================================
@@ -189,8 +196,8 @@ const Page = () => {
     setSuccessMessage("");
     setFieldErrors({});
 
-    // Client-side validation
     const errors = validateForm();
+
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       setErrorMessage("Please fix the errors below.");
@@ -205,30 +212,33 @@ const Page = () => {
         headers: {
           "Content-Type": "application/json",
         },
-        credentials: "include", // refresh_token cookie ke liye
+        credentials: "include",
         body: JSON.stringify({
           email: formData.email.trim().toLowerCase(),
           password: formData.password,
         }),
       });
 
-      // Response JSON parse
       let data = null;
+
       try {
         data = await response.json();
       } catch {
-        // JSON parse fail — server error ya empty response
+        // JSON parse failed
       }
 
-      // ---- Error case ----
       if (!response.ok || !data?.success) {
-        // Backend validation errors (agar hain)
         if (data?.data && typeof data.data === "object") {
           const backendFieldErrors = {};
+
           Object.keys(data.data).forEach((key) => {
             const val = data.data[key];
-            backendFieldErrors[key] = Array.isArray(val) ? val[0] : String(val);
+
+            backendFieldErrors[key] = Array.isArray(val)
+              ? val[0]
+              : String(val);
           });
+
           setFieldErrors(backendFieldErrors);
         }
 
@@ -238,7 +248,6 @@ const Page = () => {
         );
       }
 
-      // ---- Success case ----
       const { user, access } = data?.data || {};
 
       if (!access) {
@@ -249,23 +258,25 @@ const Page = () => {
         throw new Error("User data not received from server.");
       }
 
-      // Store user + access token
+      // Store user and access token
       localStorage.setItem("user", JSON.stringify(user));
       localStorage.setItem("accessToken", access);
 
-      setSuccessMessage(data?.message || "Login successful! Redirecting...");
+      setSuccessMessage(
+        data?.message || "Login successful! Redirecting..."
+      );
 
-      // Role-based redirect
       const redirectPath = getRedirectPath(user);
 
-      // Small delay for UX (user sees success message)
       setTimeout(() => {
         router.push(redirectPath);
         router.refresh();
       }, 800);
     } catch (error) {
-      // Network error handling
-      if (error.name === "TypeError" && error.message.includes("fetch")) {
+      if (
+        error.name === "TypeError" &&
+        error.message.includes("fetch")
+      ) {
         setErrorMessage(
           "Unable to connect to server. Please check your internet connection and try again."
         );
@@ -279,12 +290,15 @@ const Page = () => {
     }
   };
 
-  // Minimal underline input style (Exact Reference Match)
+  // ============================================================
+  // INPUT STYLING
+  // ============================================================
+
   const getInputClass = (hasError) =>
-    `w-full border-b bg-transparent pb-1.5 pt-1 text-[13px] text-neutral-900 placeholder:text-neutral-400/70 transition-colors focus:outline-none disabled:opacity-50 ${
+    `w-full border-b bg-transparent pb-2 pt-1 text-[13px] text-[#281E1C] placeholder:text-[#A39A92] transition-colors focus:outline-none disabled:opacity-50 ${
       hasError
         ? "border-red-500 focus:border-red-600"
-        : "border-neutral-500/80 hover:border-neutral-700 focus:border-black"
+        : "border-[#B9AEA5] hover:border-[#76645A] focus:border-[#281E1C]"
     }`;
 
   // ============================================================
@@ -292,15 +306,16 @@ const Page = () => {
   // ============================================================
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#d7d8dc] px-4 py-16 font-sans text-neutral-900">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#EAEAE8] px-4 py-16 font-sans text-[#281E1C]">
 
-      {/* Studio Soft Light Gradient Background */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,_#e7e8eb_0%,_#d7d8dc_52%,_#c8cacf_100%)]" />
+      {/* Warm Studio Background */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,_#F5F3F0_0%,_#EAEAE8_52%,_#D8D5D0_100%)]" />
+
+      {/* Soft Ambient Lighting */}
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/30 blur-[100px]" />
 
       {/* ================= CENTRAL 3D CUBES SCENE ================= */}
       <div className="relative flex w-full max-w-[760px] items-center justify-center py-6 sm:py-10">
-
-        {/* --- CUBES BEHIND / AROUND FROSTED CARD (z-0 to z-10) --- */}
 
         {/* Top-Left Tiny Cube */}
         <MatteCube
@@ -318,7 +333,7 @@ const Page = () => {
           rotate="rotateX(-22deg) rotateY(-28deg) rotateZ(12deg)"
         />
 
-        {/* Top-Right Giant Cube (Partially Behind Frosted Card) */}
+        {/* Top-Right Giant Cube */}
         <MatteCube
           size={158}
           zIndex={5}
@@ -350,7 +365,7 @@ const Page = () => {
           rotate="rotateX(24deg) rotateY(38deg) rotateZ(-18deg)"
         />
 
-        {/* Bottom-Center Large Cube (Tucked Under/Behind Card) */}
+        {/* Bottom-Center Large Cube */}
         <MatteCube
           size={142}
           zIndex={5}
@@ -374,43 +389,50 @@ const Page = () => {
           rotate="rotateX(-20deg) rotateY(45deg) rotateZ(12deg)"
         />
 
-        {/* ================= CENTRAL FROSTED GLASS CARD (z-20) ================= */}
-        <div className="relative z-20 w-full max-w-[375px] rounded-[22px] border border-white/55 bg-[#ececef]/70 px-7 py-8 shadow-[0_28px_65px_-15px_rgba(0,0,0,0.32)] backdrop-blur-[14px] sm:px-9 sm:py-10">
+        {/* ================= FROSTED GLASS LOGIN CARD ================= */}
+        <div className="relative z-20 w-full max-w-[375px] rounded-[28px] border border-white/80 bg-[#F8F7F4]/85 px-7 py-8 shadow-[0_28px_65px_-15px_rgba(40,30,28,0.16)] backdrop-blur-[24px] sm:px-9 sm:py-10">
 
-          {/* Header — Exact Reference Typography */}
+          {/* Header */}
           <div className="mb-7 text-left">
-            <h1 className="text-[23px] font-bold tracking-tight text-neutral-950 sm:text-[25px]">
+            <h1 className="text-[23px] font-bold tracking-tight text-[#281E1C] sm:text-[25px]">
               Welcome Back!
             </h1>
-            <p className="mt-0.5 text-xs text-neutral-500">
+
+            <p className="mt-1 text-xs text-[#89817A]">
               Let&apos;s get back on track.
             </p>
           </div>
 
-          {/* Error / Success Alerts */}
+          {/* Error Alert */}
           {errorMessage && (
             <div className="mb-4 rounded-xl border border-red-200/80 bg-red-50/90 px-3 py-2 text-[11px] font-medium text-red-700">
               {errorMessage}
             </div>
           )}
 
+          {/* Success Alert */}
           {successMessage && (
             <div className="mb-4 rounded-xl border border-emerald-200/80 bg-emerald-50/90 px-3 py-2 text-[11px] font-medium text-emerald-700">
               {successMessage}
             </div>
           )}
 
-          {/* Minimal Underline Login Form */}
-          <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+          {/* Login Form */}
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-6"
+            noValidate
+          >
 
-            {/* Email / Username Field */}
+            {/* Email Field */}
             <div>
               <label
                 htmlFor="email"
-                className="mb-1 block text-[11px] font-medium text-neutral-700"
+                className="mb-1 block text-[11px] font-semibold text-[#51453E]"
               >
                 Email
               </label>
+
               <input
                 type="email"
                 id="email"
@@ -421,6 +443,7 @@ const Page = () => {
                 disabled={loading}
                 className={getInputClass(!!fieldErrors.email)}
               />
+
               {fieldErrors.email && (
                 <p className="mt-1 text-[10px] font-medium text-red-600">
                   {fieldErrors.email}
@@ -428,14 +451,15 @@ const Page = () => {
               )}
             </div>
 
-            {/* Password Field with Eye Icon on Right */}
+            {/* Password Field */}
             <div>
               <label
                 htmlFor="password"
-                className="mb-1 block text-[11px] font-medium text-neutral-700"
+                className="mb-1 block text-[11px] font-semibold text-[#51453E]"
               >
                 Password
               </label>
+
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
@@ -445,14 +469,23 @@ const Page = () => {
                   value={formData.password}
                   onChange={handleChange}
                   disabled={loading}
-                  className={`${getInputClass(!!fieldErrors.password)} pr-8`}
+                  className={`${getInputClass(
+                    !!fieldErrors.password
+                  )} pr-8`}
                 />
+
                 <button
                   type="button"
                   tabIndex={-1}
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute bottom-2 right-0 text-neutral-400 transition hover:text-neutral-700"
+                  onClick={() =>
+                    setShowPassword((prev) => !prev)
+                  }
+                  aria-label={
+                    showPassword
+                      ? "Hide password"
+                      : "Show password"
+                  }
+                  className="absolute bottom-2 right-0 text-[#A0978F] transition hover:text-[#281E1C]"
                 >
                   {showPassword ? (
                     <svg
@@ -491,6 +524,7 @@ const Page = () => {
                   )}
                 </button>
               </div>
+
               {fieldErrors.password && (
                 <p className="mt-1 text-[10px] font-medium text-red-600">
                   {fieldErrors.password}
@@ -498,34 +532,37 @@ const Page = () => {
               )}
             </div>
 
-            {/* Solid Black Pill "Log In" Button */}
+            {/* Login Button */}
             <button
               type="submit"
               disabled={loading}
-              className="mt-1 w-full rounded-full bg-black py-2.5 text-xs font-semibold tracking-wide text-white shadow-[0_10px_20px_-6px_rgba(0,0,0,0.6)] transition hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65"
+              className="mt-1 w-full rounded-full bg-[#281E1C] py-3 text-xs font-semibold tracking-wide text-white shadow-[0_10px_24px_-8px_rgba(40,30,28,0.45)] transition-all duration-300 hover:bg-[#493832] focus:outline-none focus:ring-2 focus:ring-[#756258] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65"
             >
               {loading ? "Logging in..." : "Log In"}
             </button>
           </form>
 
-          {/* Subtle Sign Up & Privacy Footer */}
-          <div className="mt-6 space-y-1.5 text-center text-[11px] text-neutral-500">
+          {/* Sign Up and Privacy Footer */}
+          <div className="mt-7 space-y-2 text-center text-[11px] text-[#89817A]">
             <p>
               Don&apos;t have an account?{" "}
               <Link
                 href="/Auth/Register"
-                className="font-semibold text-black hover:underline"
+                className="font-bold text-[#281E1C] transition hover:text-[#806B5E] hover:underline"
               >
                 Sign up
               </Link>
             </p>
-            <p className="text-[10px] text-neutral-400">
-              <Link href="#" className="hover:text-neutral-700 hover:underline">
+
+            <p className="text-[10px] text-[#A49C94]">
+              <Link
+                href="#"
+                className="transition hover:text-[#51453E] hover:underline"
+              >
                 Privacy details
               </Link>
             </p>
           </div>
-
         </div>
       </div>
     </div>
