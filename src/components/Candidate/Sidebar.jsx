@@ -6,6 +6,7 @@ import React from "react";
 const NAV_ITEMS = [
   { id: "profile", label: "My Profile", icon: "👤" },
   { id: "resumes", label: "My Resumes", icon: "📄" },
+  { id: "applications", label: "My Applications", icon: "📋" },
   { id: "skills", label: "My Skills", icon: "💻" },
   { id: "qualifications", label: "My Qualifications", icon: "🎓" },
   { id: "experience", label: "My Experience", icon: "💼" },
@@ -14,12 +15,14 @@ const NAV_ITEMS = [
 
 const Sidebar = ({ activeSection, setActiveSection }) => {
   return (
-    <aside className="w-64 min-h-screen bg-slate-900 text-white flex flex-col">
+    <aside className="w-64 min-h-screen bg-slate-900 text-white flex flex-col shrink-0">
+
       {/* Logo */}
       <div className="px-6 py-6 border-b border-slate-700">
         <h2 className="text-2xl font-bold tracking-wide">
           JobNest
         </h2>
+
         <p className="text-xs text-slate-400 mt-1">
           Candidate Portal
         </p>
@@ -27,6 +30,7 @@ const Sidebar = ({ activeSection, setActiveSection }) => {
 
       {/* Navigation */}
       <nav className="flex-1 px-4 py-6 space-y-2">
+
         <p className="text-xs uppercase tracking-wider text-slate-400 px-3 mb-4">
           Dashboard Menu
         </p>
@@ -41,12 +45,16 @@ const Sidebar = ({ activeSection, setActiveSection }) => {
                 : "text-slate-300 hover:bg-slate-800 hover:text-white"
             }`}
           >
-            <span className="text-lg">{item.icon}</span>
+            <span className="text-lg">
+              {item.icon}
+            </span>
+
             <span className="text-sm font-medium">
               {item.label}
             </span>
           </button>
         ))}
+
       </nav>
 
       {/* Footer */}
@@ -55,6 +63,7 @@ const Sidebar = ({ activeSection, setActiveSection }) => {
           JobNest Candidate Dashboard
         </p>
       </div>
+
     </aside>
   );
 };
