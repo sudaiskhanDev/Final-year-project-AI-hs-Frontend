@@ -47,6 +47,20 @@ const CandidateProfiles = () => {
     );
   };
 
+  // GET CANDIDATE NAME
+  const getCandidateName = (profile) => {
+    const user = candidateUsers.find(
+      (item) => Number(item.user_id) === Number(profile.user)
+    );
+
+    return (
+      user?.full_name ||
+      profile.user_name ||
+      profile.full_name ||
+      "-"
+    );
+  };
+
   // FETCH CANDIDATE PROFILES
   const fetchProfiles = async () => {
     try {
@@ -341,7 +355,7 @@ const CandidateProfiles = () => {
             <table className="w-full text-left">
               <thead className="bg-white/50">
                 <tr className="text-xs uppercase tracking-wider text-[#7D7B78]">
-                  <th className="px-6 py-4">Candidate ID</th>
+                  <th className="px-6 py-4">Candidate Name</th>
                   <th className="px-6 py-4">User ID</th>
                   <th className="px-6 py-4">Date of Birth</th>
                   <th className="px-6 py-4">Gender</th>
@@ -357,8 +371,8 @@ const CandidateProfiles = () => {
                     key={profile.candidate_id}
                     className="border-t border-[#1A1817]/5 hover:bg-white/50 transition"
                   >
-                    <td className="px-6 py-4 text-sm text-[#7D7B78]">
-                      {profile.candidate_id}
+                    <td className="px-6 py-4 text-sm font-medium text-[#281E1C]">
+                      {getCandidateName(profile)}
                     </td>
 
                     <td className="px-6 py-4 text-sm">
