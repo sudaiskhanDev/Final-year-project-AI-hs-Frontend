@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -14,9 +13,9 @@ const API_BASE_URL = (
 // ============================================================
 
 const NAV_ITEMS = [
-  { id: "home", label: "HOME", href: "/" },
-  { id: "jobs", label: "JOBS", href: "/jobs" },
-  { id: "about", label: "ABOUT", href: "/about" },
+  { id: "home", label: "Home", href: "/" },
+  { id: "jobs", label: "Jobs", href: "/jobs" },
+  { id: "about", label: "About", href: "/about" },
 ];
 
 // ============================================================
@@ -29,18 +28,14 @@ const DASHBOARD_ROUTES = {
   candidate: "/candidate/dashboard",
 };
 
-// ============================================================
-// NAVBAR COMPONENT
-// ============================================================
-
 const NavBar = () => {
-
   // ==========================================================
   // STATES
   // ==========================================================
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
@@ -54,71 +49,55 @@ const NavBar = () => {
   const pathname = usePathname();
   const router = useRouter();
 
-  // Reference for desktop profile dropdown.
   const dropdownRef = useRef(null);
 
+  // ==========================================================
+  // SCROLL SHADOW STATE (nice UX detail)
+  // ==========================================================
+
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 8);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   // ==========================================================
   // LOAD USER DATA
   // ==========================================================
 
   useEffect(() => {
-
-    // Close menus when route changes.
     setMobileOpen(false);
     setDropdownOpen(false);
     setLogoutError("");
 
     try {
-
       const storedUser = localStorage.getItem("user");
       const storedToken = localStorage.getItem("accessToken");
 
-      // If user exists but access token is missing,
-      // clear the stored authentication data.
       if (storedUser && !storedToken) {
-
         localStorage.removeItem("user");
-
         setUser(null);
-
         return;
       }
 
-      // Read saved user information.
-      setUser(
-        storedUser ? JSON.parse(storedUser) : null
-      );
-
+      setUser(storedUser ? JSON.parse(storedUser) : null);
     } catch (error) {
-
       console.error("User data parsing failed:", error);
-
       localStorage.removeItem("user");
       localStorage.removeItem("accessToken");
-
       setUser(null);
     }
-
   }, [pathname]);
-
 
   // ==========================================================
   // LISTEN FOR STORAGE CHANGES
   // ==========================================================
 
   useEffect(() => {
-
-    // Detect login/logout changes made in another browser tab.
     const handleStorageChange = (event) => {
-
-      if (
-        event.key === "user" ||
-        event.key === "accessToken"
-      ) {
-
+      if (event.key === "user" || event.key === "accessToken") {
         try {
-
           const storedUser = localStorage.getItem("user");
           const storedToken = localStorage.getItem("accessToken");
 
@@ -128,62 +107,37 @@ const NavBar = () => {
           }
 
           setUser(JSON.parse(storedUser));
-
         } catch {
-
           setUser(null);
         }
       }
     };
 
     window.addEventListener("storage", handleStorageChange);
-
-    return () => {
-      window.removeEventListener("storage", handleStorageChange);
-    };
-
+    return () => window.removeEventListener("storage", handleStorageChange);
   }, []);
-
 
   // ==========================================================
   // CLOSE PROFILE DROPDOWN ON OUTSIDE CLICK
   // ==========================================================
 
   useEffect(() => {
-
     const handleOutsideClick = (event) => {
-
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target)
-      ) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setDropdownOpen(false);
       }
     };
 
-    document.addEventListener(
-      "mousedown",
-      handleOutsideClick
-    );
-
-    return () => {
-      document.removeEventListener(
-        "mousedown",
-        handleOutsideClick
-      );
-    };
-
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
-
 
   // ==========================================================
   // CLOSE MENUS USING ESCAPE KEY
   // ==========================================================
 
   useEffect(() => {
-
     const handleEscape = (event) => {
-
       if (event.key === "Escape") {
         setMobileOpen(false);
         setDropdownOpen(false);
@@ -191,47 +145,30 @@ const NavBar = () => {
     };
 
     document.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.removeEventListener("keydown", handleEscape);
-    };
-
+    return () => document.removeEventListener("keydown", handleEscape);
   }, []);
-
 
   // ==========================================================
   // USER INFORMATION
   // ==========================================================
 
-  // Determine the dashboard based on the logged-in role.
   const dashboardHref =
     DASHBOARD_ROUTES[user?.role?.toLowerCase()] || null;
 
-  // Get user's initials.
   const userInitial =
     user?.full_name?.trim()?.charAt(0)?.toUpperCase() || "U";
 
-  // Get user's first name.
   const firstName =
     user?.full_name?.trim()?.split(" ")[0] || "User";
-
 
   // ==========================================================
   // ACTIVE NAVIGATION LINK
   // ==========================================================
 
   const isActivePath = (href) => {
-
-    if (href === "/") {
-      return pathname === "/";
-    }
-
-    return (
-      pathname === href ||
-      pathname.startsWith(`${href}/`)
-    );
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
-
 
   // ==========================================================
   // CLOSE ALL MENUS
@@ -242,31 +179,25 @@ const NavBar = () => {
     setDropdownOpen(false);
   };
 
-
   // ==========================================================
   // CLEAR AUTHENTICATION STATE
   // ==========================================================
 
   const clearAuthState = () => {
-
     localStorage.removeItem("user");
     localStorage.removeItem("accessToken");
 
     setUser(null);
-
     setDropdownOpen(false);
     setMobileOpen(false);
-
     setLogoutError("");
   };
-
 
   // ==========================================================
   // LOGOUT FUNCTION
   // ==========================================================
 
   const handleLogout = async () => {
-
     if (loggingOut) return;
 
     setLoggingOut(true);
@@ -283,394 +214,214 @@ const NavBar = () => {
     }
 
     try {
-
-      // Send logout request to Django backend.
-      const response = await fetch(
-        `${API_BASE_URL}/api/auth/logout/`,
-        {
-          method: "POST",
-          headers,
-          credentials: "include",
-        }
-      );
+      const response = await fetch(`${API_BASE_URL}/api/auth/logout/`, {
+        method: "POST",
+        headers,
+        credentials: "include",
+      });
 
       let data = {};
-
       try {
         data = await response.json();
       } catch {
         data = {};
       }
 
-
-      // Session has already expired.
       if (response.status === 401) {
-
         clearAuthState();
-
         router.replace("/Auth/Login");
         router.refresh();
-
         return;
       }
 
-
-      // Handle unsuccessful logout.
       if (!response.ok || !data.success) {
-
-        throw new Error(
-          data.message || "Logout failed. Please try again."
-        );
+        throw new Error(data.message || "Logout failed. Please try again.");
       }
 
-
-      // Logout successful.
       clearAuthState();
-
       router.replace("/Auth/Login");
       router.refresh();
-
     } catch (error) {
-
       console.error("Logout error:", error);
 
-      // Handle backend/network connection failure.
-      if (
-        error.name === "TypeError" &&
-        error.message.includes("fetch")
-      ) {
-
+      if (error.name === "TypeError" && error.message.includes("fetch")) {
         clearAuthState();
-
         router.replace("/Auth/Login");
         router.refresh();
-
         return;
       }
 
       setLogoutError(
         error.message || "Unable to logout. Please try again."
       );
-
     } finally {
-
       setLoggingOut(false);
     }
   };
-
-
-  // ==========================================================
-  // REUSABLE NAVIGATION LINK CLASS
-  // ==========================================================
-
-  const desktopLinkClass = (href) => {
-
-    const active = isActivePath(href);
-
-    return `
-      relative
-      whitespace-nowrap
-      text-[11px]
-      font-bold
-      tracking-[0.16em]
-      transition-all
-      duration-200
-      ${
-        active
-          ? "text-[#281E1C]"
-          : "text-[#89837F] hover:text-[#281E1C]"
-      }
-    `;
-  };
-
 
   // ==========================================================
   // REUSABLE USER PROFILE CONTENT
   // ==========================================================
 
-  const ProfileInformation = ({ compact = false }) => {
+  const ProfileInformation = ({ compact = false }) => (
+    <div className="flex min-w-0 items-center gap-3">
+      <span
+        className={`
+          flex shrink-0 items-center justify-center rounded-full
+          bg-[#0D0D0D] font-semibold text-white
+          ${compact ? "h-10 w-10 text-sm" : "h-9 w-9 text-xs"}
+        `}
+      >
+        {userInitial}
+      </span>
 
-    return (
-      <div className="flex min-w-0 items-center gap-3">
-
-        <span
-          className={`
-            flex
-            shrink-0
-            items-center
-            justify-center
-            rounded-full
-            bg-[#281E1C]
-            font-bold
-            text-white
-            ${
-              compact
-                ? "h-10 w-10 text-sm"
-                : "h-9 w-9 text-sm"
-            }
-          `}
-        >
-          {userInitial}
-        </span>
-
-        <div className="min-w-0">
-
-          <p
-            className={`
-              truncate
-              font-bold
-              text-[#281E1C]
-              ${
-                compact
-                  ? "text-xs"
-                  : "text-xs"
-              }
-            `}
-          >
-            {user?.full_name || "User"}
-          </p>
-
-          <p className="mt-1 truncate text-[10px] text-[#928984]">
-            {user?.email || ""}
-          </p>
-
-        </div>
-
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold text-[#121212]">
+          {user?.full_name || "User"}
+        </p>
+        <p className="mt-0.5 truncate text-xs text-[#6B7280]">
+          {user?.email || ""}
+        </p>
       </div>
-    );
-  };
-
+    </div>
+  );
 
   // ==========================================================
   // RENDER NAVBAR
   // ==========================================================
 
   return (
-
-    <header className="relative z-50 w-full px-3 pt-3 sm:px-5 sm:pt-4 lg:px-8">
-
-      {/* ======================================================
-          MAIN NAVIGATION CONTAINER
-      ====================================================== */}
-
-      <nav
-        aria-label="Main navigation"
-        className="
-          mx-auto
-          flex
-          h-[68px]
-          max-w-[1440px]
-          items-center
-          justify-between
-          rounded-[24px]
-          border
-          border-white/80
-          bg-white/80
-          px-4
-          shadow-[0_8px_35px_rgba(40,30,28,0.06)]
-          backdrop-blur-2xl
-          sm:h-[76px]
-          sm:rounded-full
-          sm:px-7
-          lg:px-9
-        "
+    <header
+      className="
+        sticky top-0 z-50 w-full
+        bg-[#F7F4F1]/85 backdrop-blur-xl
+        transition-shadow duration-200
+      "
+    >
+      <div
+        className={`
+          mx-auto flex h-[68px] w-full max-w-[1280px] items-center justify-between
+          gap-4 px-3 sm:h-[72px] sm:px-6 lg:px-8
+          transition-all duration-200
+          ${scrolled ? "border-b border-[#E5E7EB]/70" : "border-b border-transparent"}
+        `}
       >
 
         {/* ==================================================
-            LEFT SECTION: LOGO + DESKTOP NAVIGATION
+            LEFT: LOGO MARK + BRAND
         ================================================== */}
 
-        <div className="flex min-w-0 items-center gap-5 sm:gap-8 lg:gap-14">
-
-          {/* BRAND LOGO */}
-
-          <Link
-            href="/"
-            onClick={closeMenus}
-            aria-label="JobNest Home"
-            className="group flex shrink-0 items-center gap-2.5 text-[#281E1C] sm:gap-3"
+        <Link
+          href="/"
+          onClick={closeMenus}
+          aria-label="JobNest Home"
+          className="group flex shrink-0 items-center gap-2.5"
+        >
+          <span
+            className="
+              flex h-9 w-9 items-center justify-center rounded-2xl
+              bg-[#0D0D0D] text-white shadow-sm
+              transition-transform duration-200 group-hover:scale-105
+              sm:h-10 sm:w-10
+            "
           >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-4.5 w-4.5 sm:h-5 sm:w-5"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4 19L12 5l8 14" />
+              <path d="M8.5 15h7" />
+            </svg>
+          </span>
 
-            {/* LOGO ICON */}
-
-            <span className="
-              flex
-              h-9
-              w-9
-              items-center
-              justify-center
-              rounded-[13px]
-              bg-[#281E1C]
-              text-white
-              shadow-md
-              transition-transform
-              duration-300
-              group-hover:scale-105
-              sm:h-10
-              sm:w-10
-              sm:rounded-2xl
-            ">
-
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-4.5 w-4.5 sm:h-5 sm:w-5"
-              >
-                <rect
-                  x="3"
-                  y="7"
-                  width="18"
-                  height="13"
-                  rx="2.5"
-                />
-
-                <path d="M8.5 7V5.5A2.5 2.5 0 0 1 11 3h2a2.5 2.5 0 0 1 2.5 2.5V7" />
-
-                <path d="M12 12v3" />
-              </svg>
-
-            </span>
-
-
-            {/* BRAND NAME */}
-
-            <span className="
-              text-sm
-              font-black
-              uppercase
-              tracking-[0.10em]
-              sm:text-base
-              sm:tracking-[0.12em]
-            ">
-              Job<span className="text-[#8A7770]">Nest</span>
-            </span>
-
-          </Link>
-
-
-          {/* DESKTOP NAVIGATION LINKS */}
-
-          <ul className="hidden items-center gap-7 lg:flex xl:gap-10">
-
-            {NAV_ITEMS.map((item) => {
-
-              const active = isActivePath(item.href);
-
-              return (
-
-                <li key={item.id}>
-
-                  <Link
-                    href={item.href}
-                    className={desktopLinkClass(item.href)}
-                  >
-
-                    {item.label}
-
-                    {active && (
-                      <span className="
-                        absolute
-                        -bottom-2
-                        left-1/2
-                        h-1
-                        w-1
-                        -translate-x-1/2
-                        rounded-full
-                        bg-[#281E1C]
-                      " />
-                    )}
-
-                  </Link>
-
-                </li>
-
-              );
-
-            })}
-
-          </ul>
-
-        </div>
-
+          <span className="text-[15px] font-bold tracking-tight text-[#121212] sm:text-base">
+            Job<span className="font-medium text-[#6B7280]">Nest</span>
+          </span>
+        </Link>
 
         {/* ==================================================
-            RIGHT SECTION: DESKTOP AUTHENTICATION
+            CENTER: NAVIGATION LINKS (Desktop)
         ================================================== */}
 
-        <div className="hidden shrink-0 items-center gap-4 lg:flex">
+        <ul
+          className="
+            hidden items-center gap-1 rounded-full
+            border border-[#E5E7EB] bg-white p-1
+            shadow-[0_4px_16px_rgba(80,20,0,0.04)]
+            lg:flex
+          "
+        >
+          {NAV_ITEMS.map((item) => {
+            const active = isActivePath(item.href);
 
-          {/* USER NOT LOGGED IN */}
+            return (
+              <li key={item.id}>
+                <Link
+                  href={item.href}
+                  className={`
+                    relative flex items-center gap-1.5 rounded-full
+                    px-4 py-2 text-[13px] font-medium transition-all duration-200
+                    ${
+                      active
+                        ? "bg-[#0D0D0D] text-white shadow-sm"
+                        : "text-[#6B7280] hover:bg-[#F7F7F8] hover:text-[#121212]"
+                    }
+                  `}
+                >
+                  {active && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#C83214]" />
+                  )}
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+
+        {/* ==================================================
+            RIGHT: AUTH / PROFILE + NOTIFICATION
+        ================================================== */}
+
+        <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
 
           {!user ? (
-
             <>
-
-              {/* LOGIN BUTTON */}
-
+              {/* Login — light pill */}
               <button
                 type="button"
                 onClick={() => router.push("/Auth/Login")}
                 className="
-                  rounded-full
-                  border
-                  border-[#E7E3E0]
-                  bg-white/70
-                  px-6
-                  py-3
-                  text-[10px]
-                  font-bold
-                  tracking-[0.15em]
-                  text-[#281E1C]
-                  transition
-                  duration-200
-                  hover:bg-[#F2F0EE]
+                  rounded-full border border-[#E5E7EB] bg-white
+                  px-5 py-2.5 text-[13px] font-medium text-[#121212]
+                  shadow-sm transition-all duration-200
+                  hover:bg-[#F7F7F8] hover:-translate-y-0.5
                 "
               >
-                LOGIN
+                Login
               </button>
 
-
-              {/* REGISTER BUTTON */}
-
+              {/* Register — dark charcoal pill CTA */}
               <button
                 type="button"
                 onClick={() => router.push("/Auth/Register")}
                 className="
-                  rounded-full
-                  bg-[#281E1C]
-                  px-6
-                  py-3
-                  text-[10px]
-                  font-bold
-                  tracking-[0.15em]
-                  text-white
-                  shadow-md
-                  transition
-                  duration-200
-                  hover:bg-[#493832]
+                  inline-flex items-center gap-1.5 rounded-full bg-[#0D0D0D]
+                  px-5 py-2.5 text-[13px] font-semibold text-white
+                  shadow-[0_8px_20px_rgba(0,0,0,0.15)]
+                  transition-all duration-200 hover:bg-[#222] hover:-translate-y-0.5
                 "
               >
-                REGISTER
+                Register <span aria-hidden="true">→</span>
               </button>
-
             </>
-
           ) : (
-
-            /* LOGGED-IN USER PROFILE */
-
-            <div
-              ref={dropdownRef}
-              className="relative"
-            >
-
-              {/* PROFILE DROPDOWN TRIGGER */}
-
+            /* LOGGED-IN USER PROFILE PILL */
+            <div ref={dropdownRef} className="relative">
               <button
                 type="button"
                 onClick={() => {
@@ -681,68 +432,37 @@ const NavBar = () => {
                 aria-haspopup="true"
                 aria-label="Open profile menu"
                 className="
-                  flex
-                  items-center
-                  gap-3
-                  rounded-full
-                  border
-                  border-[#EAE6E3]
-                  bg-white/70
-                  p-1.5
-                  pr-4
-                  transition
-                  hover:border-[#D7CEC7]
-                  hover:bg-white
+                  flex items-center gap-2.5 rounded-full
+                  border border-[#E5E7EB] bg-white py-1.5 pl-1.5 pr-3.5
+                  shadow-sm transition-all duration-200
+                  hover:border-[#D1D5DB] hover:bg-[#F7F7F8]
                 "
               >
-
-                {/* AVATAR */}
-
-                <span className="
-                  flex
-                  h-9
-                  w-9
-                  items-center
-                  justify-center
-                  rounded-full
-                  bg-[#281E1C]
-                  text-sm
-                  font-bold
-                  text-white
-                ">
+                {/* Avatar */}
+                <span
+                  className="
+                    flex h-8 w-8 items-center justify-center rounded-full
+                    bg-[#0D0D0D] text-[13px] font-bold text-white
+                  "
+                >
                   {userInitial}
                 </span>
 
-
-                {/* USER NAME + ROLE */}
-
+                {/* Name + Role */}
                 <span className="text-left">
-
-                  <span className="block max-w-[110px] truncate text-xs font-bold text-[#281E1C]">
+                  <span className="block max-w-[100px] truncate text-[13px] font-semibold leading-tight text-[#121212]">
                     {firstName}
                   </span>
-
-                  <span className="block text-[9px] font-semibold uppercase tracking-[0.13em] text-[#928984]">
+                  <span className="block text-[10px] font-medium uppercase tracking-wider text-[#9CA3AF]">
                     {user.role || "candidate"}
                   </span>
-
                 </span>
 
-
-                {/* DROPDOWN ARROW */}
-
+                {/* Chevron */}
                 <svg
                   className={`
-                    h-3.5
-                    w-3.5
-                    text-[#817873]
-                    transition-transform
-                    duration-200
-                    ${
-                      dropdownOpen
-                        ? "rotate-180"
-                        : ""
-                    }
+                    h-4 w-4 text-[#9CA3AF] transition-transform duration-200
+                    ${dropdownOpen ? "rotate-180" : ""}
                   `}
                   viewBox="0 0 24 24"
                   fill="none"
@@ -751,142 +471,138 @@ const NavBar = () => {
                 >
                   <path d="m6 9 6 6 6-6" />
                 </svg>
-
               </button>
 
-
-              {/* DESKTOP PROFILE DROPDOWN */}
+              {/* ==============================================
+                  PROFILE DROPDOWN (White card, 24px radius)
+              ============================================== */}
 
               {dropdownOpen && (
-
-                <div className="
-                  absolute
-                  right-0
-                  top-full
-                  z-[60]
-                  mt-3
-                  w-[270px]
-                  overflow-hidden
-                  rounded-[24px]
-                  border
-                  border-white
-                  bg-[#F9F8F7]/95
-                  py-2
-                  shadow-[0_15px_45px_rgba(40,30,28,0.13)]
-                  backdrop-blur-2xl
-                ">
-
-                  {/* PROFILE DETAILS */}
-
-                  <div className="border-b border-[#EAE6E3] px-5 py-4">
-
-                    <p className="truncate text-sm font-bold text-[#281E1C]">
+                <div
+                  className="
+                    absolute right-0 top-full z-[60] mt-3 w-[280px]
+                    overflow-hidden rounded-[24px] border border-[#E5E7EB]
+                    bg-white py-2
+                    shadow-[0_12px_32px_rgba(80,20,0,0.12)]
+                  "
+                >
+                  {/* Profile Details */}
+                  <div className="border-b border-[#F3F4F6] px-5 py-4">
+                    <p className="truncate text-[15px] font-semibold text-[#121212]">
                       {user.full_name || "User"}
                     </p>
-
-                    <p className="mt-1 truncate text-xs text-[#928984]">
+                    <p className="mt-0.5 truncate text-xs text-[#6B7280]">
                       {user.email}
                     </p>
 
-                    <span className="mt-3 inline-flex rounded-full bg-[#EAE5E1] px-3 py-1 text-[9px] font-bold uppercase tracking-wider text-[#6F6057]">
+                    <span
+                      className="
+                        mt-3 inline-flex items-center gap-1.5 rounded-full
+                        bg-[#F7F7F8] px-2.5 py-1 text-[10px] font-semibold
+                        uppercase tracking-wider text-[#121212]
+                      "
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#C83214]" />
                       {user.role || "candidate"}
                     </span>
-
                   </div>
 
-
-                  {/* DASHBOARD LINK */}
-
+                  {/* Dashboard Link */}
                   {dashboardHref && (
-
                     <Link
                       href={dashboardHref}
                       onClick={closeMenus}
                       className="
-                        flex
-                        items-center
-                        gap-3
-                        px-5
-                        py-3.5
-                        text-[11px]
-                        font-bold
-                        tracking-wider
-                        text-[#493832]
-                        transition
-                        hover:bg-[#EEEAE7]
+                        flex items-center gap-3 px-5 py-3.5 text-[13px]
+                        font-medium text-[#121212] transition-colors
+                        hover:bg-[#F7F7F8]
                       "
                     >
-
                       <svg
-                        className="h-4 w-4"
+                        className="h-4 w-4 text-[#6B7280]"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
                         strokeWidth="1.8"
                       >
-                        <rect x="3" y="3" width="7" height="7" rx="1" />
-                        <rect x="14" y="3" width="7" height="7" rx="1" />
-                        <rect x="14" y="14" width="7" height="7" rx="1" />
-                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                        <rect x="3" y="14" width="7" height="7" rx="1.5" />
                       </svg>
-
-                      DASHBOARD
-
+                      Go to Dashboard
                     </Link>
-
                   )}
 
-
-                  {/* LOGOUT ERROR */}
-
+                  {/* Logout Error */}
                   {logoutError && (
-
-                    <p className="mx-4 my-2 rounded-xl bg-[#F7ECE9] p-3 text-xs leading-5 text-[#873F35]">
+                    <p className="mx-4 my-2 rounded-xl bg-[#FEF2F2] p-3 text-xs leading-5 text-[#DC2626]">
                       {logoutError}
                     </p>
-
                   )}
 
-
-                  {/* LOGOUT BUTTON */}
-
+                  {/* Logout Button */}
                   <button
                     type="button"
                     onClick={handleLogout}
                     disabled={loggingOut}
                     className="
-                      w-full
-                      px-5
-                      py-3
-                      text-left
-                      text-[11px]
-                      font-bold
-                      tracking-wider
-                      text-[#A34D43]
-                      transition
-                      hover:bg-[#F4EAE7]
-                      disabled:cursor-not-allowed
-                      disabled:opacity-50
+                      flex w-full items-center gap-3 px-5 py-3 text-left
+                      text-[13px] font-medium text-[#DC2626]
+                      transition-colors hover:bg-[#FEF2F2]
+                      disabled:cursor-not-allowed disabled:opacity-50
                     "
                   >
-                    {loggingOut
-                      ? "LOGGING OUT..."
-                      : "LOGOUT"}
+                    <svg
+                      className="h-4 w-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                      <polyline points="16 17 21 12 16 7" />
+                      <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    {loggingOut ? "Logging out..." : "Logout"}
                   </button>
-
                 </div>
-
               )}
-
             </div>
-
           )}
 
+          {/* Notification bell */}
+          <button
+            type="button"
+            aria-label="Notifications"
+            className="
+              relative flex h-10 w-10 items-center justify-center
+              rounded-full border border-[#E5E7EB] bg-white
+              text-[#121212] shadow-sm transition-all duration-200
+              hover:bg-[#F7F7F8] hover:-translate-y-0.5
+            "
+          >
+            <svg
+              className="h-4.5 w-4.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            {/* Crimson dot indicator */}
+            <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-[#C83214]" />
+          </button>
         </div>
 
-
         {/* ==================================================
-            MOBILE / TABLET MENU BUTTON
+            MOBILE MENU TOGGLE
         ================================================== */}
 
         <button
@@ -898,154 +614,92 @@ const NavBar = () => {
           aria-expanded={mobileOpen}
           aria-label="Toggle navigation menu"
           className="
-            flex
-            h-10
-            w-10
-            shrink-0
-            items-center
-            justify-center
-            rounded-full
-            border
-            border-[#EAE6E3]
-            bg-white/80
-            text-[#281E1C]
-            transition
-            hover:bg-[#F2F0EE]
-            lg:hidden
+            flex h-10 w-10 shrink-0 items-center justify-center rounded-full
+            border border-[#E5E7EB] bg-white text-[#121212] shadow-sm
+            transition hover:bg-[#F7F7F8] lg:hidden
           "
         >
-
           {mobileOpen ? (
-
             <svg
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.8"
+              strokeWidth="2"
               className="h-5 w-5"
             >
               <path d="m6 6 12 12M18 6 6 18" />
             </svg>
-
           ) : (
-
             <svg
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.8"
+              strokeWidth="2"
               className="h-5 w-5"
             >
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
-
           )}
-
         </button>
-
-      </nav>
-
+      </div>
 
       {/* ======================================================
-          MOBILE AND TABLET MENU
+          MOBILE / TABLET MENU (White card, 24px radius)
       ====================================================== */}
 
       {mobileOpen && (
-
-        <div className="
-          mx-auto
-          mt-3
-          max-w-[1440px]
-          rounded-[26px]
-          border
-          border-white/80
-          bg-[#F9F8F7]/95
-          px-4
-          py-5
-          shadow-[0_15px_45px_rgba(40,30,28,0.10)]
-          backdrop-blur-2xl
-          sm:px-6
-          sm:py-6
-          lg:hidden
-        ">
-
-          {/* MOBILE NAVIGATION LINKS */}
-
+        <div
+          className="
+            mx-3 mt-2 rounded-[24px] border border-[#E5E7EB] bg-white
+            px-4 py-5 shadow-[0_12px_32px_rgba(80,20,0,0.10)]
+            sm:mx-6 sm:px-6 sm:py-6 lg:hidden
+          "
+        >
+          {/* Mobile Nav Links */}
           <div>
-
-            <p className="mb-4 px-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A09891]">
+            <p className="mb-3 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
               Navigation
             </p>
 
-            <ul className="space-y-2">
-
+            <ul className="space-y-1.5">
               {NAV_ITEMS.map((item) => {
-
                 const active = isActivePath(item.href);
 
                 return (
-
                   <li key={item.id}>
-
                     <Link
                       href={item.href}
                       onClick={closeMenus}
                       className={`
-                        flex
-                        items-center
-                        justify-between
-                        rounded-2xl
-                        px-5
-                        py-4
-                        text-[11px]
-                        font-bold
-                        tracking-[0.15em]
-                        transition-all
-                        duration-200
+                        flex items-center justify-between rounded-full px-5 py-3
+                        text-[13px] font-medium transition-all duration-200
                         ${
                           active
-                            ? "bg-[#EAE5E1] text-[#281E1C] shadow-sm"
-                            : "text-[#817873] hover:bg-white hover:text-[#281E1C]"
+                            ? "bg-[#0D0D0D] text-white"
+                            : "text-[#6B7280] hover:bg-[#F7F7F8] hover:text-[#121212]"
                         }
                       `}
                     >
-
-                      {item.label}
-
+                      <span className="flex items-center gap-2">
+                        {active && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#C83214]" />
+                        )}
+                        {item.label}
+                      </span>
                       {active && (
-
-                        <span className="
-                          h-1.5
-                          w-1.5
-                          rounded-full
-                          bg-[#281E1C]
-                        " />
-
+                        <span className="text-[11px] text-white/60">●</span>
                       )}
-
                     </Link>
-
                   </li>
-
                 );
-
               })}
-
             </ul>
-
           </div>
 
-
-          {/* MOBILE AUTHENTICATION SECTION */}
-
-          <div className="mt-6 border-t border-[#EAE6E3] pt-5">
-
+          {/* Mobile Auth Section */}
+          <div className="mt-5 border-t border-[#F3F4F6] pt-5">
             {!user ? (
-
-              /* NOT LOGGED IN */
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -1053,23 +707,13 @@ const NavBar = () => {
                     router.push("/Auth/Login");
                   }}
                   className="
-                    rounded-full
-                    border
-                    border-[#E7E3E0]
-                    bg-white
-                    px-5
-                    py-3.5
-                    text-[10px]
-                    font-bold
-                    tracking-wider
-                    text-[#281E1C]
-                    transition
-                    hover:bg-[#F2F0EE]
+                    rounded-full border border-[#E5E7EB] bg-[#F7F7F8]
+                    px-5 py-3 text-[13px] font-medium text-[#121212]
+                    transition hover:bg-[#EFEFEF]
                   "
                 >
-                  LOGIN
+                  Login
                 </button>
-
 
                 <button
                   type="button"
@@ -1078,78 +722,35 @@ const NavBar = () => {
                     router.push("/Auth/Register");
                   }}
                   className="
-                    rounded-full
-                    bg-[#281E1C]
-                    px-5
-                    py-3.5
-                    text-[10px]
-                    font-bold
-                    tracking-wider
-                    text-white
-                    transition
-                    hover:bg-[#493832]
+                    inline-flex items-center justify-center gap-1.5
+                    rounded-full bg-[#0D0D0D] px-5 py-3 text-[13px]
+                    font-semibold text-white transition hover:bg-[#222222]
                   "
                 >
-                  REGISTER
+                  Register <span aria-hidden="true">→</span>
                 </button>
-
               </div>
-
             ) : (
-
-              /* LOGGED-IN MOBILE USER */
-
-              <div className="
-                rounded-[22px]
-                border
-                border-white
-                bg-white/75
-                p-4
-                shadow-sm
-              ">
-
-                {/* USER INFORMATION */}
-
+              <div className="rounded-[20px] bg-[#F7F7F8] p-4">
                 <ProfileInformation compact />
 
-
-                {/* ROLE */}
-
                 <div className="mt-3">
-
-                  <span className="inline-flex rounded-full bg-[#EAE5E1] px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-[#6F6057]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#121212]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#C83214]" />
                     {user.role || "candidate"}
                   </span>
-
                 </div>
 
-
-                {/* DASHBOARD BUTTON */}
-
                 {dashboardHref && (
-
                   <Link
                     href={dashboardHref}
                     onClick={closeMenus}
                     className="
-                      mt-5
-                      flex
-                      items-center
-                      justify-center
-                      gap-3
-                      rounded-full
-                      bg-[#281E1C]
-                      px-5
-                      py-3.5
-                      text-[10px]
-                      font-bold
-                      tracking-wider
-                      text-white
-                      transition
-                      hover:bg-[#493832]
+                      mt-4 flex items-center justify-center gap-2.5
+                      rounded-full bg-[#0D0D0D] px-5 py-3 text-[13px]
+                      font-semibold text-white transition hover:bg-[#222222]
                     "
                   >
-
                     <svg
                       className="h-4 w-4"
                       viewBox="0 0 24 24"
@@ -1157,72 +758,40 @@ const NavBar = () => {
                       stroke="currentColor"
                       strokeWidth="1.8"
                     >
-                      <rect x="3" y="3" width="7" height="7" rx="1" />
-                      <rect x="14" y="3" width="7" height="7" rx="1" />
-                      <rect x="14" y="14" width="7" height="7" rx="1" />
-                      <rect x="3" y="14" width="7" height="7" rx="1" />
+                      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                      <rect x="3" y="14" width="7" height="7" rx="1.5" />
                     </svg>
-
-                    GO TO DASHBOARD
-
+                    Go to Dashboard
                   </Link>
-
                 )}
-
-
-                {/* LOGOUT ERROR */}
 
                 {logoutError && (
-
-                  <p className="mt-3 rounded-xl bg-[#F7ECE9] p-3 text-xs leading-5 text-[#873F35]">
+                  <p className="mt-3 rounded-2xl bg-[#FEF2F2] p-3 text-xs leading-5 text-[#DC2626]">
                     {logoutError}
                   </p>
-
                 )}
-
-
-                {/* LOGOUT BUTTON */}
 
                 <button
                   type="button"
                   onClick={handleLogout}
                   disabled={loggingOut}
                   className="
-                    mt-3
-                    w-full
-                    rounded-full
-                    border
-                    border-[#EADAD6]
-                    bg-[#F9F3F1]
-                    px-5
-                    py-3.5
-                    text-[10px]
-                    font-bold
-                    tracking-wider
-                    text-[#A34D43]
-                    transition
-                    hover:bg-[#F4EAE7]
-                    disabled:cursor-not-allowed
-                    disabled:opacity-50
+                    mt-3 w-full rounded-full border border-[#FEE2E2]
+                    bg-white px-5 py-3 text-[13px] font-medium text-[#DC2626]
+                    transition hover:bg-[#FEF2F2]
+                    disabled:cursor-not-allowed disabled:opacity-50
                   "
                 >
-                  {loggingOut
-                    ? "LOGGING OUT..."
-                    : "LOGOUT"}
+                  {loggingOut ? "Logging out..." : "Logout"}
                 </button>
-
               </div>
-
             )}
-
           </div>
-
         </div>
-
       )}
-
     </header>
-
   );
 };
 

@@ -18,12 +18,8 @@ const Resumes = () => {
   const [selectedResume, setSelectedResume] = useState(null);
   const [replacingId, setReplacingId] = useState(null);
 
-  // Get JWT token
-  const getToken = () => {
-    return localStorage.getItem("accessToken");
-  };
+  const getToken = () => localStorage.getItem("accessToken");
 
-  // Common API headers
   const getHeaders = () => ({
     Authorization: `Bearer ${getToken()}`,
   });
@@ -214,385 +210,545 @@ const Resumes = () => {
     fetchResumes();
   }, []);
 
+  // --------------------------------
+  // Helper: derive file extension badge
+  // --------------------------------
+
+  const getFileBadge = (fileName = "") => {
+    const ext = fileName.split(".").pop()?.toUpperCase();
+    if (ext === "PDF") return "PDF";
+    if (ext === "DOCX" || ext === "DOC") return "DOC";
+    return "DOC";
+  };
+
+  // --------------------------------
+  // RENDER
+  // --------------------------------
+
   return (
-    <div className="relative min-h-screen bg-[#e6e7e9] text-neutral-900 overflow-hidden flex items-center justify-center p-4 md:p-10 font-sans">
-      {/* Custom CSS for 3D Floating Cubes & animations */}
-      <style>{`
-        .scene-cube {
-          position: absolute;
-          transform-style: preserve-3d;
-          pointer-events: none;
-          user-select: none;
-        }
-        .cube-face {
-          position: absolute;
-          width: 100%;
-          height: 100%;
-          background: linear-gradient(135deg, #2b2b2b 0%, #0a0a0a 100%);
-          border: 1px solid rgba(255,255,255,0.08);
-          box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
-        }
-        @keyframes floatSlow {
-          0%, 100% { transform: translateY(0px) rotate(var(--rot, 25deg)); }
-          50% { transform: translateY(-14px) rotate(calc(var(--rot, 25deg) + 8deg)); }
-        }
-        .animate-float-1 { animation: floatSlow 7s ease-in-out infinite; }
-        .animate-float-2 { animation: floatSlow 9s ease-in-out infinite reverse; }
-        .animate-float-3 { animation: floatSlow 8s ease-in-out 1s infinite; }
-      `}</style>
+    <div className="relative min-h-screen overflow-hidden bg-[#F7F4F1] p-4 font-sans text-[#121212] md:p-10">
 
-      {/* Background Floating 3D Dark Cubes (Matching Reference Image) */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        {/* Large top-right cube */}
-        <div
-          className="scene-cube animate-float-1 hidden md:block"
-          style={{
-            width: 180,
-            height: 180,
-            top: "8%",
-            right: "16%",
-            "--rot": "-22deg",
-            transform: "rotate(-22deg) skewY(-10deg)",
-          }}
-        >
-          <div className="w-full h-full bg-gradient-to-br from-neutral-700 via-neutral-900 to-black rounded-sm shadow-[30px_40px_60px_rgba(0,0,0,0.35)]" />
-        </div>
+      {/* Subtle top crimson glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(200,50,20,0.08),transparent_62%)]"
+      />
 
-        {/* Medium right cube */}
-        <div
-          className="scene-cube animate-float-2 hidden md:block"
-          style={{
-            width: 110,
-            height: 110,
-            top: "34%",
-            right: "10%",
-            transform: "rotate(18deg) skewY(8deg)",
-          }}
-        >
-          <div className="w-full h-full bg-gradient-to-br from-neutral-600 via-neutral-900 to-black rounded-sm shadow-[20px_30px_45px_rgba(0,0,0,0.35)]" />
-        </div>
+      <div className="relative z-10 mx-auto flex w-full max-w-4xl items-center justify-center">
 
-        {/* Left middle cube */}
-        <div
-          className="scene-cube animate-float-3 hidden sm:block"
-          style={{
-            width: 100,
-            height: 100,
-            top: "42%",
-            left: "14%",
-            transform: "rotate(35deg) skewY(-12deg)",
-          }}
-        >
-          <div className="w-full h-full bg-gradient-to-br from-neutral-800 via-neutral-950 to-black rounded-sm shadow-[25px_35px_50px_rgba(0,0,0,0.4)]" />
-        </div>
+        {/* MAIN WHITE CARD */}
+        <div className="w-full space-y-7 rounded-[24px] bg-white p-6 shadow-[0_12px_32px_rgba(80,20,0,0.08)] sm:p-10">
 
-        {/* Bottom-left cube */}
-        <div
-          className="scene-cube animate-float-2 hidden md:block"
-          style={{
-            width: 120,
-            height: 120,
-            bottom: "12%",
-            left: "20%",
-            transform: "rotate(-15deg) skewY(10deg)",
-          }}
-        >
-          <div className="w-full h-full bg-gradient-to-br from-neutral-700 via-neutral-900 to-black rounded-sm shadow-[25px_35px_55px_rgba(0,0,0,0.4)]" />
-        </div>
+          {/* ==========================================================
+              HEADER ROW
+          ========================================================== */}
+          <div className="flex flex-col justify-between gap-4 border-b border-[#F3F4F6] pb-6 sm:flex-row sm:items-end">
 
-        {/* Bottom-center cube */}
-        <div
-          className="scene-cube animate-float-1 hidden md:block"
-          style={{
-            width: 130,
-            height: 130,
-            bottom: "6%",
-            left: "44%",
-            transform: "rotate(40deg) skewY(-15deg)",
-          }}
-        >
-          <div className="w-full h-full bg-gradient-to-br from-neutral-800 via-neutral-950 to-black rounded-sm shadow-[30px_40px_60px_rgba(0,0,0,0.45)]" />
-        </div>
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#6B7280] shadow-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#C83214]" />
+                Candidate Documents
+              </span>
 
-        {/* Bottom-right cube */}
-        <div
-          className="scene-cube animate-float-3 hidden sm:block"
-          style={{
-            width: 95,
-            height: 95,
-            bottom: "18%",
-            right: "24%",
-            transform: "rotate(28deg) skewY(8deg)",
-          }}
-        >
-          <div className="w-full h-full bg-gradient-to-br from-neutral-700 via-neutral-900 to-black rounded-sm shadow-[20px_30px_45px_rgba(0,0,0,0.35)]" />
-        </div>
+              <h2 className="mt-4 text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#121212] sm:text-[32px]">
+                My Resumes
+              </h2>
 
-        {/* Small top-left floating cube */}
-        <div
-          className="scene-cube animate-float-2 hidden sm:block"
-          style={{
-            width: 42,
-            height: 42,
-            top: "16%",
-            left: "34%",
-            transform: "rotate(20deg) skewY(-8deg)",
-          }}
-        >
-          <div className="w-full h-full bg-gradient-to-br from-neutral-600 via-neutral-900 to-black rounded-sm shadow-[10px_15px_25px_rgba(0,0,0,0.35)]" />
-        </div>
-      </div>
+              <p className="mt-1.5 text-[13px] text-[#6B7280]">
+                Upload and manage your resumes in one place.
+              </p>
+            </div>
 
-      {/* Main Glassmorphic Card */}
-      <div className="relative z-10 w-full max-w-4xl bg-white/75 backdrop-blur-2xl border border-white/80 rounded-[32px] shadow-[0_35px_80px_-15px_rgba(0,0,0,0.22)] p-6 sm:p-10 space-y-8">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-neutral-300/60 pb-6">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight text-neutral-950">
-              My Resumes
-            </h2>
-            <p className="text-sm text-neutral-500 mt-1">
-              Upload and manage your resumes in one place.
-            </p>
-          </div>
-
-          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black text-white text-xs font-medium w-fit">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            {resumes.length} {resumes.length === 1 ? "Resume" : "Resumes"}
-          </span>
-        </div>
-
-        {/* Alerts */}
-        {error && (
-          <div className="p-4 bg-red-50/90 border border-red-200 text-red-700 rounded-2xl text-sm flex items-center justify-between">
-            <span>{error}</span>
-            <button
-              onClick={() => setError("")}
-              className="text-xs font-semibold underline ml-4"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        {message && (
-          <div className="p-4 bg-neutral-900 text-white rounded-2xl text-sm flex items-center justify-between shadow-lg">
-            <span>{message}</span>
-            <button
-              onClick={() => setMessage("")}
-              className="text-xs text-neutral-300 hover:text-white underline ml-4"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        {/* Upload New Resume Section */}
-        <form
-          onSubmit={handleUpload}
-          className="bg-white/60 border border-neutral-200/90 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm"
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-base text-neutral-900">
-              Upload New Resume
-            </h3>
-            <span className="text-xs text-neutral-400">
-              PDF or DOCX • Max 5 MB
+            {/* Count pill */}
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#FEF2F2] px-3.5 py-1.5 text-[11px] font-semibold text-[#C83214]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#C83214]" />
+              {resumes.length} {resumes.length === 1 ? "Resume" : "Resumes"}
             </span>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <label className="flex-1 flex items-center justify-between px-4 py-3 rounded-xl bg-white/90 border border-neutral-300/80 hover:border-black transition cursor-pointer">
-              <span className="text-sm text-neutral-600 truncate">
-                {selectedFile ? selectedFile.name : "Choose a resume file..."}
-              </span>
-              <span className="text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-neutral-100 text-neutral-800 ml-3 shrink-0">
-                Browse
-              </span>
-              <input
-                type="file"
-                accept=".pdf,.docx"
-                onChange={(e) => setSelectedFile(e.target.files[0])}
-                className="hidden"
-              />
-            </label>
 
-            <button
-              type="submit"
-              disabled={uploading}
-              className="bg-black text-white px-7 py-3 rounded-full text-sm font-medium hover:bg-neutral-800 transition shadow-md disabled:opacity-50 shrink-0"
+          {/* ==========================================================
+              ALERTS
+          ========================================================== */}
+          {error && (
+            <div
+              role="alert"
+              className="flex items-start gap-3 rounded-[16px] border border-[#FEE2E2] bg-[#FEF2F2] px-4 py-3"
             >
-              {uploading ? "Uploading..." : "Upload Resume"}
-            </button>
-          </div>
-        </form>
-
-        {/* Resume List */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-semibold text-neutral-900">
-            Your Uploaded Resumes
-          </h3>
-
-          {loading ? (
-            <div className="py-10 text-center text-neutral-500 text-sm">
-              Loading resumes...
-            </div>
-          ) : resumes.length === 0 ? (
-            <div className="py-10 text-center bg-white/40 border border-dashed border-neutral-300 rounded-2xl">
-              <p className="text-neutral-500 text-sm">
-                You have not uploaded any resumes yet.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {resumes.map((resume) => (
-                <div
-                  key={resume.resume_id}
-                  className="bg-white/70 hover:bg-white/95 transition border border-white/90 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    {/* Minimalist File Badge */}
-                    <div className="w-11 h-11 rounded-xl bg-neutral-950 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-md">
-                      DOC
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="font-semibold text-neutral-900 truncate">
-                        {resume.file_name}
-                      </h4>
-                      <p className="text-xs text-neutral-500 mt-0.5">
-                        Uploaded:{" "}
-                        {resume.uploaded_at
-                          ? new Date(resume.uploaded_at).toLocaleDateString()
-                          : "N/A"}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleView(resume.resume_id)}
-                      className="px-4 py-2 rounded-full text-xs font-medium bg-neutral-200/80 hover:bg-neutral-300 text-neutral-900 transition"
-                    >
-                      View Details
-                    </button>
-
-                    <label className="px-4 py-2 rounded-full text-xs font-medium bg-white border border-neutral-300 hover:border-black text-neutral-900 cursor-pointer transition">
-                      {replacingId === resume.resume_id
-                        ? "Replacing..."
-                        : "Replace File"}
-
-                      <input
-                        type="file"
-                        accept=".pdf,.docx"
-                        className="hidden"
-                        disabled={replacingId === resume.resume_id}
-                        onChange={(e) => {
-                          const file = e.target.files[0];
-
-                          if (file) {
-                            handleReplace(resume.resume_id, file);
-                          }
-
-                          e.target.value = "";
-                        }}
-                      />
-                    </label>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(resume.resume_id)}
-                      className="px-4 py-2 rounded-full text-xs font-medium bg-red-50 text-red-600 hover:bg-red-100 transition"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Selected Resume Details */}
-        {selectedResume && (
-          <div className="bg-neutral-950 text-white rounded-2xl p-6 space-y-4 shadow-xl">
-            <div className="flex justify-between items-center border-b border-neutral-800 pb-4">
-              <h3 className="text-lg font-semibold tracking-tight">
-                Resume Details
-              </h3>
-
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#DC2626] text-[11px] font-bold text-white">
+                !
+              </span>
+              <span className="flex-1 pt-0.5 text-[12px] font-medium leading-5 text-[#DC2626]">
+                {error}
+              </span>
               <button
-                onClick={() => setSelectedResume(null)}
-                className="px-3.5 py-1.5 rounded-full bg-neutral-800 hover:bg-neutral-700 text-xs font-medium text-neutral-200 transition"
+                onClick={() => setError("")}
+                className="text-[11px] font-medium text-[#DC2626] underline-offset-2 hover:underline"
               >
-                Close
+                Dismiss
               </button>
             </div>
+          )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-              <div>
-                <span className="text-neutral-400 text-xs block">
-                  Resume ID
-                </span>
-                <span className="font-medium">
-                  {selectedResume.resume_id}
-                </span>
-              </div>
-
-              <div>
-                <span className="text-neutral-400 text-xs block">
-                  File Name
-                </span>
-                <span className="font-medium break-all">
-                  {selectedResume.file_name}
-                </span>
-              </div>
-
-              <div>
-                <span className="text-neutral-400 text-xs block">
-                  Uploaded At
-                </span>
-                <span className="font-medium">
-                  {selectedResume.uploaded_at
-                    ? new Date(selectedResume.uploaded_at).toLocaleString()
-                    : "N/A"}
-                </span>
-              </div>
-
-              <div>
-                <span className="text-neutral-400 text-xs block">
-                  Candidate
-                </span>
-                <span className="font-medium">
-                  {selectedResume.full_name || "N/A"}
-                </span>
-              </div>
-
-              <div>
-                <span className="text-neutral-400 text-xs block">Email</span>
-                <span className="font-medium">
-                  {selectedResume.email || "N/A"}
-                </span>
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <a
-                href={
-                  selectedResume.file_path?.startsWith("http")
-                    ? selectedResume.file_path
-                    : `${API_BASE_URL}${selectedResume.file_path}`
-                }
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 bg-white text-black px-6 py-2.5 rounded-full text-sm font-semibold hover:bg-neutral-200 transition"
+          {message && (
+            <div
+              role="status"
+              className="flex items-start gap-3 rounded-[16px] border border-[#D1FAE5] bg-[#ECFDF5] px-4 py-3"
+            >
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#16A34A] text-[11px] font-bold text-white">
+                ✓
+              </span>
+              <span className="flex-1 pt-0.5 text-[12px] font-medium leading-5 text-[#16A34A]">
+                {message}
+              </span>
+              <button
+                onClick={() => setMessage("")}
+                className="text-[11px] font-medium text-[#16A34A] underline-offset-2 hover:underline"
               >
-                Open Resume File
-                <span aria-hidden="true">↗</span>
-              </a>
+                Dismiss
+              </button>
             </div>
+          )}
+
+
+          {/* ==========================================================
+              UPLOAD NEW RESUME
+          ========================================================== */}
+          <form
+            onSubmit={handleUpload}
+            className="space-y-4 rounded-[20px] bg-[#F7F7F8] p-5 sm:p-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[15px] font-bold tracking-[-0.01em] text-[#121212]">
+                Upload New Resume
+              </h3>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
+                PDF or DOCX · Max 5 MB
+              </span>
+            </div>
+
+            <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+
+              {/* File picker */}
+              <label
+                className={`
+                  flex flex-1 cursor-pointer items-center justify-between
+                  rounded-[14px] border px-4 py-3 transition-all duration-200
+                  ${
+                    selectedFile
+                      ? "border-[#C83214] bg-[#FEF2F2]"
+                      : "border-transparent bg-white hover:border-[#E5E7EB]"
+                  }
+                `}
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className={`
+                      flex h-7 w-7 shrink-0 items-center justify-center rounded-full
+                      transition-colors duration-200
+                      ${
+                        selectedFile
+                          ? "bg-[#C83214] text-white"
+                          : "bg-[#F7F7F8] text-[#121212]"
+                      }
+                    `}
+                  >
+                    <svg
+                      className="h-3.5 w-3.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <polyline points="14 2 14 8 20 8" />
+                    </svg>
+                  </span>
+                  <span
+                    className={`truncate text-[13px] ${
+                      selectedFile
+                        ? "font-semibold text-[#121212]"
+                        : "font-medium text-[#6B7280]"
+                    }`}
+                  >
+                    {selectedFile
+                      ? selectedFile.name
+                      : "Choose a resume file..."}
+                  </span>
+                </span>
+
+                <span className="ml-3 shrink-0 rounded-full border border-[#E5E7EB] bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#121212]">
+                  Browse
+                </span>
+
+                <input
+                  type="file"
+                  accept=".pdf,.docx"
+                  onChange={(e) => setSelectedFile(e.target.files[0])}
+                  className="hidden"
+                />
+              </label>
+
+              {/* Upload button */}
+              <button
+                type="submit"
+                disabled={uploading}
+                className="
+                  inline-flex shrink-0 items-center justify-center gap-2
+                  rounded-full bg-[#0D0D0D] px-6 py-3 text-[13px]
+                  font-semibold text-white
+                  shadow-[0_8px_20px_rgba(0,0,0,0.15)]
+                  transition-all duration-200 hover:bg-[#222]
+                  hover:-translate-y-0.5
+                  focus:outline-none focus:ring-2 focus:ring-[#C83214]/40
+                  focus:ring-offset-2
+                  disabled:cursor-not-allowed disabled:opacity-60
+                  disabled:hover:translate-y-0
+                "
+              >
+                {uploading ? (
+                  <>
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    Uploading...
+                  </>
+                ) : (
+                  <>
+                    Upload Resume{" "}
+                    <span aria-hidden="true">→</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+
+
+          {/* ==========================================================
+              RESUME LIST
+          ========================================================== */}
+          <div className="space-y-4">
+            <h3 className="text-[15px] font-bold tracking-[-0.01em] text-[#121212]">
+              Your Uploaded Resumes
+            </h3>
+
+            {/* Loading state */}
+            {loading ? (
+              <div className="space-y-2.5">
+                {Array.from({ length: 2 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center gap-4 rounded-[18px] bg-[#F7F7F8] p-4"
+                  >
+                    <div className="h-11 w-11 animate-pulse rounded-full bg-[#E5E7EB]" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-3 w-2/3 animate-pulse rounded bg-[#E5E7EB]" />
+                      <div className="h-2.5 w-1/3 animate-pulse rounded bg-[#E5E7EB]" />
+                    </div>
+                    <div className="h-9 w-32 animate-pulse rounded-full bg-[#E5E7EB]" />
+                  </div>
+                ))}
+              </div>
+            ) : resumes.length === 0 ? (
+
+              /* Empty state */
+              <div className="rounded-[18px] border-2 border-dashed border-[#E5E7EB] bg-[#F7F7F8] px-6 py-10 text-center">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#9CA3AF] shadow-sm">
+                  <svg
+                    className="h-6 w-6"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                  </svg>
+                </div>
+                <p className="mt-4 text-[14px] font-semibold text-[#121212]">
+                  No resumes uploaded yet
+                </p>
+                <p className="mt-1 text-[12px] text-[#6B7280]">
+                  Upload your first resume above to get started.
+                </p>
+              </div>
+
+            ) : (
+
+              /* Resume rows */
+              <div className="space-y-2.5">
+                {resumes.map((resume) => (
+                  <div
+                    key={resume.resume_id}
+                    className="
+                      flex flex-col gap-4 rounded-[18px] bg-[#F7F7F8] p-4
+                      transition-all duration-200 hover:bg-[#F3F4F6]
+                      sm:flex-row sm:items-center sm:justify-between
+                    "
+                  >
+                    {/* Left: badge + file info */}
+                    <div className="flex min-w-0 items-center gap-3.5">
+
+                      {/* File badge */}
+                      <div
+                        className="
+                          flex h-11 w-11 shrink-0 items-center justify-center
+                          rounded-full bg-[#0D0D0D] text-[9px] font-bold
+                          uppercase tracking-wider text-white
+                        "
+                      >
+                        {getFileBadge(resume.file_name)}
+                      </div>
+
+                      <div className="min-w-0">
+                        <h4 className="truncate text-[13px] font-semibold text-[#121212]">
+                          {resume.file_name}
+                        </h4>
+                        <p className="mt-0.5 text-[11px] text-[#9CA3AF]">
+                          Uploaded:{" "}
+                          {resume.uploaded_at
+                            ? new Date(
+                                resume.uploaded_at
+                              ).toLocaleDateString()
+                            : "N/A"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Right: action buttons */}
+                    <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+
+                      {/* View Details */}
+                      <button
+                        type="button"
+                        onClick={() => handleView(resume.resume_id)}
+                        className="
+                          inline-flex items-center gap-1.5 rounded-full
+                          border border-[#E5E7EB] bg-white px-4 py-2
+                          text-[12px] font-medium text-[#121212]
+                          shadow-sm transition-all duration-200
+                          hover:bg-white hover:-translate-y-0.5
+                        "
+                      >
+                        <svg
+                          className="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                        View
+                      </button>
+
+                      {/* Replace File */}
+                      <label
+                        className="
+                          inline-flex cursor-pointer items-center gap-1.5
+                          rounded-full border border-[#E5E7EB] bg-white
+                          px-4 py-2 text-[12px] font-medium text-[#121212]
+                          shadow-sm transition-all duration-200
+                          hover:bg-[#F7F7F8] hover:-translate-y-0.5
+                        "
+                      >
+                        <svg
+                          className="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                          <polyline points="17 8 12 3 7 8" />
+                          <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                        {replacingId === resume.resume_id
+                          ? "Replacing..."
+                          : "Replace"}
+
+                        <input
+                          type="file"
+                          accept=".pdf,.docx"
+                          className="hidden"
+                          disabled={replacingId === resume.resume_id}
+                          onChange={(e) => {
+                            const file = e.target.files[0];
+
+                            if (file) {
+                              handleReplace(resume.resume_id, file);
+                            }
+
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+
+                      {/* Delete */}
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(resume.resume_id)}
+                        className="
+                          inline-flex items-center gap-1.5 rounded-full
+                          bg-[#FEF2F2] px-4 py-2 text-[12px] font-medium
+                          text-[#DC2626] transition-all duration-200
+                          hover:bg-[#FEE2E2] hover:-translate-y-0.5
+                        "
+                      >
+                        <svg
+                          className="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                        </svg>
+                        Delete
+                      </button>
+
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        )}
+
+
+          {/* ==========================================================
+              SELECTED RESUME DETAILS
+          ========================================================== */}
+          {selectedResume && (
+            <div className="space-y-5 rounded-[20px] border border-[#E5E7EB] bg-[#F7F7F8] p-6">
+
+              {/* Header row */}
+              <div className="flex items-center justify-between gap-3 border-b border-[#E5E7EB] pb-4">
+
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C83214]">
+                    Preview
+                  </p>
+                  <h3 className="mt-1 text-[17px] font-bold tracking-[-0.01em] text-[#121212]">
+                    Resume Details
+                  </h3>
+                </div>
+
+                <button
+                  onClick={() => setSelectedResume(null)}
+                  aria-label="Close details"
+                  className="
+                    flex h-9 w-9 items-center justify-center rounded-full
+                    border border-[#E5E7EB] bg-white text-[#121212]
+                    shadow-sm transition-all duration-200
+                    hover:bg-white hover:-translate-y-0.5
+                  "
+                >
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m6 6 12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Details grid */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                <div className="rounded-[14px] bg-white p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
+                    Resume ID
+                  </p>
+                  <p className="mt-1 text-[13px] font-semibold tabular-nums text-[#121212]">
+                    #{selectedResume.resume_id}
+                  </p>
+                </div>
+
+                <div className="rounded-[14px] bg-white p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
+                    File Name
+                  </p>
+                  <p className="mt-1 break-all text-[13px] font-semibold text-[#121212]">
+                    {selectedResume.file_name}
+                  </p>
+                </div>
+
+                <div className="rounded-[14px] bg-white p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
+                    Uploaded At
+                  </p>
+                  <p className="mt-1 text-[13px] font-semibold text-[#121212]">
+                    {selectedResume.uploaded_at
+                      ? new Date(
+                          selectedResume.uploaded_at
+                        ).toLocaleString()
+                      : "N/A"}
+                  </p>
+                </div>
+
+                <div className="rounded-[14px] bg-white p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
+                    Candidate
+                  </p>
+                  <p className="mt-1 text-[13px] font-semibold text-[#121212]">
+                    {selectedResume.full_name || "N/A"}
+                  </p>
+                </div>
+
+                <div className="rounded-[14px] bg-white p-3.5 sm:col-span-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
+                    Email
+                  </p>
+                  <p className="mt-1 break-all text-[13px] font-semibold text-[#121212]">
+                    {selectedResume.email || "N/A"}
+                  </p>
+                </div>
+
+              </div>
+
+              {/* Open file CTA */}
+              <div className="pt-1">
+                <a
+                  href={
+                    selectedResume.file_path?.startsWith("http")
+                      ? selectedResume.file_path
+                      : `${API_BASE_URL}${selectedResume.file_path}`
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                  className="
+                    inline-flex items-center gap-2 rounded-full
+                    bg-[#0D0D0D] px-6 py-3 text-[13px] font-semibold
+                    text-white shadow-[0_8px_20px_rgba(0,0,0,0.15)]
+                    transition-all duration-200 hover:bg-[#222]
+                    hover:-translate-y-0.5
+                    focus:outline-none focus:ring-2 focus:ring-[#C83214]/40
+                    focus:ring-offset-2
+                  "
+                >
+                  Open Resume File{" "}
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+
+            </div>
+          )}
+
+        </div>
       </div>
     </div>
   );

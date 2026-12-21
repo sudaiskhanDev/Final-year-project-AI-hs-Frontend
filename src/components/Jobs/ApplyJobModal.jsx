@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -7,11 +6,8 @@ const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000"
 ).replace(/\/$/, "");
 
-const RESUMES_API =
-  `${API_BASE_URL}/api/dashboards/candidate/my-resumes/`;
-
-const APPLY_API =
-  `${API_BASE_URL}/api/workflows/apply-job/`;
+const RESUMES_API = `${API_BASE_URL}/api/dashboards/candidate/my-resumes/`;
+const APPLY_API = `${API_BASE_URL}/api/workflows/apply-job/`;
 
 const ApplyJobModal = ({ job, onClose, onSuccess }) => {
   const [resumes, setResumes] = useState([]);
@@ -28,17 +24,13 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
   const [accessToken, setAccessToken] = useState("");
   const [authError, setAuthError] = useState("");
 
-
   // ============================================================
   // READ LOGGED-IN CANDIDATE INFORMATION
   // ============================================================
 
   useEffect(() => {
     try {
-      const storedUser = JSON.parse(
-        localStorage.getItem("user") || "null"
-      );
-
+      const storedUser = JSON.parse(localStorage.getItem("user") || "null");
       const token = localStorage.getItem("accessToken");
 
       const id =
@@ -55,25 +47,18 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
         setAuthError(
           "Please log in with your Candidate account to apply for this job."
         );
-
         setLoadingResumes(false);
         return;
       }
 
       setCandidateId(String(id));
       setAccessToken(token);
-
     } catch (err) {
       console.error("Authentication Error:", err);
-
-      setAuthError(
-        "Unable to verify your login. Please log in again."
-      );
-
+      setAuthError("Unable to verify your login. Please log in again.");
       setLoadingResumes(false);
     }
   }, []);
-
 
   // ============================================================
   // FETCH CANDIDATE RESUMES
@@ -89,45 +74,32 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
 
         const response = await fetch(RESUMES_API, {
           method: "GET",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
+          headers: { Authorization: `Bearer ${accessToken}` },
           credentials: "include",
         });
 
         const result = await response.json();
 
         if (!response.ok || result?.success === false) {
-          throw new Error(
-            result?.message || "Unable to fetch your resumes."
-          );
+          throw new Error(result?.message || "Unable to fetch your resumes.");
         }
 
-        const resumeData = Array.isArray(result?.data)
-          ? result.data
-          : [];
-
+        const resumeData = Array.isArray(result?.data) ? result.data : [];
         setResumes(resumeData);
 
         if (resumeData.length > 0) {
-          setSelectedResumeId(
-            String(resumeData[0].resume_id)
-          );
+          setSelectedResumeId(String(resumeData[0].resume_id));
         }
-
       } catch (err) {
         console.error("Resume Fetch Error:", err);
         setError(err.message || "Unable to load resumes.");
-
       } finally {
         setLoadingResumes(false);
       }
     };
 
     fetchResumes();
-
   }, [candidateId, accessToken]);
-
 
   // ============================================================
   // CLOSE ON ESCAPE
@@ -135,18 +107,12 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
 
   useEffect(() => {
     const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
+      if (event.key === "Escape") onClose();
     };
 
     document.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.removeEventListener("keydown", handleEscape);
-    };
+    return () => document.removeEventListener("keydown", handleEscape);
   }, [onClose]);
-
 
   // ============================================================
   // SELECT EXISTING RESUME
@@ -158,20 +124,15 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
     setError("");
   };
 
-
   // ============================================================
   // SELECT NEW CV
   // ============================================================
 
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
-
     if (!file) return;
 
-    const extension = file.name
-      .split(".")
-      .pop()
-      .toLowerCase();
+    const extension = file.name.split(".").pop().toLowerCase();
 
     if (!["pdf", "docx"].includes(extension)) {
       setError("Only PDF and DOCX files are allowed.");
@@ -189,7 +150,6 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
     setSelectedResumeId("");
     setError("");
   };
-
 
   // ============================================================
   // SUBMIT JOB APPLICATION
@@ -209,9 +169,7 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
     }
 
     if (!selectedResumeId && !newFile) {
-      setError(
-        "Please select an existing CV or upload a new one."
-      );
+      setError("Please select an existing CV or upload a new one.");
       return;
     }
 
@@ -221,7 +179,6 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
       setSuccess("");
 
       const formData = new FormData();
-
       formData.append("candidate_id", candidateId);
       formData.append("job_id", String(jobId));
 
@@ -233,9 +190,7 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
 
       const response = await fetch(APPLY_API, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
+        headers: { Authorization: `Bearer ${accessToken}` },
         credentials: "include",
         body: formData,
       });
@@ -243,313 +198,399 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
       const result = await response.json();
 
       if (!response.ok || result?.success === false) {
-        throw new Error(
-          result?.message || "Unable to submit your application."
-        );
+        throw new Error(result?.message || "Unable to submit your application.");
       }
 
-      setSuccess(
-        "Your application has been submitted successfully!"
-      );
+      setSuccess("Your application has been submitted successfully!");
 
-      if (onSuccess) {
-        onSuccess(result?.data);
-      }
-
+      if (onSuccess) onSuccess(result?.data);
     } catch (err) {
       console.error("Application Error:", err);
       setError(err.message || "Something went wrong.");
-
     } finally {
       setSubmitting(false);
     }
   };
 
-
   // ============================================================
-  // MODAL UI
+  // RENDER
   // ============================================================
 
   return (
-
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-[#1A1817]/50 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-[#0D0D0D]/55 p-4 backdrop-blur-md"
       onClick={onClose}
     >
-
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="apply-modal-title"
-        className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[30px] border border-white/70 bg-[#F7F7F5] shadow-[0_30px_90px_rgba(0,0,0,0.20)]"
+        className="
+          relative max-h-[90vh] w-full max-w-xl overflow-y-auto
+          rounded-[24px] bg-white shadow-[0_30px_90px_rgba(0,0,0,0.25)]
+        "
         onClick={(event) => event.stopPropagation()}
       >
 
         {/* ==================================================
-            MODAL HEADER
+            MODAL HEADER — Light, subtle crimson glow
         ================================================== */}
+        <div className="relative overflow-hidden px-6 pb-7 pt-8 sm:px-8 sm:pb-8 sm:pt-9">
 
-        <div className="relative overflow-hidden bg-gradient-to-br from-[#281E1C] via-[#342723] to-[#493831] px-6 py-7 sm:px-8">
+          {/* Subtle top crimson glow */}
+          <div
+            aria-hidden="true"
+            className="
+              pointer-events-none absolute inset-x-0 top-0 h-[220px]
+              bg-[radial-gradient(ellipse_at_top,rgba(200,50,20,0.09),transparent_65%)]
+            "
+          />
 
-          {/* Decorative elements */}
-          <div className="absolute -right-16 -top-20 h-56 w-56 rounded-full border border-white/10" />
+          <div className="relative flex items-start justify-between gap-4">
 
-          <div className="absolute -right-5 -top-10 h-40 w-40 rounded-full border border-white/10" />
+            <div className="min-w-0">
 
-          <div className="relative z-10 flex items-start justify-between gap-4">
-
-            <div>
-
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#D5C5B9]">
+              {/* Eyebrow pill */}
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#6B7280] shadow-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#C83214]" />
                 JobNest Application
-              </p>
+              </span>
 
               <h2
                 id="apply-modal-title"
-                className="mt-3 text-2xl font-semibold tracking-tight text-[#FAF8F5] sm:text-3xl"
+                className="mt-4 text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#121212] sm:text-[30px]"
               >
                 Apply for Job
               </h2>
 
-              <p className="mt-2 max-w-sm text-sm leading-6 text-[#D1C3B9]">
+              <p className="mt-2 max-w-sm truncate text-[13px] font-medium text-[#6B7280]">
                 {job?.job_title || job?.title || job?.name}
               </p>
 
             </div>
 
+            {/* Close button */}
             <button
               type="button"
               onClick={onClose}
               aria-label="Close application modal"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition hover:bg-white/20"
+              className="
+                flex h-9 w-9 shrink-0 items-center justify-center rounded-full
+                border border-[#E5E7EB] bg-white text-[#121212] shadow-sm
+                transition-all duration-200 hover:bg-[#F7F7F8]
+                hover:-translate-y-0.5
+              "
             >
-              ✕
+              <svg
+                className="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m6 6 12 12M18 6 6 18" />
+              </svg>
             </button>
 
           </div>
-
         </div>
-
 
         {/* ==================================================
             MODAL CONTENT
         ================================================== */}
-
-        <div className="space-y-7 p-6 sm:p-8">
-
+        <div className="space-y-6 px-6 pb-8 sm:px-8 sm:pb-9">
 
           {/* AUTHENTICATION ERROR */}
           {authError && (
-
-            <div className="rounded-[20px] border border-[#E8D9CE] bg-[#F5ECE5] p-5">
-
-              <p className="text-sm leading-6 text-[#78513F]">
-                {authError}
-              </p>
-
-              <a
-                href="/Auth/Login"
-                className="mt-3 inline-block text-sm font-semibold text-[#281E1C] underline underline-offset-4 hover:text-[#6B5145]"
-              >
-                Go to Login →
-              </a>
-
+            <div className="rounded-[18px] border border-[#FEE2E2] bg-[#FEF2F2] p-5">
+              <div className="flex items-start gap-3">
+                <span
+                  className="
+                    mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center
+                    rounded-full bg-[#DC2626] text-[11px] font-bold text-white
+                  "
+                >
+                  !
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-medium leading-6 text-[#DC2626]">
+                    {authError}
+                  </p>
+                  <a
+                    href="/Auth/Login"
+                    className="
+                      mt-3 inline-flex items-center gap-1.5 rounded-full
+                      bg-[#0D0D0D] px-4 py-2 text-[12px] font-semibold
+                      text-white shadow-[0_6px_16px_rgba(0,0,0,0.15)]
+                      transition-all duration-200 hover:bg-[#222]
+                    "
+                  >
+                    Go to Login <span aria-hidden="true">→</span>
+                  </a>
+                </div>
+              </div>
             </div>
-
           )}
 
-
           {!authError && (
-
             <>
 
               {/* ==================================================
                   EXISTING RESUMES
               ================================================== */}
-
               <section>
 
-                <div className="mb-5">
-
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9A8C83]">
+                <div className="mb-4">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C83214]">
                     Your Documents
                   </p>
-
-                  <h3 className="mt-2 text-xl font-semibold tracking-tight text-[#281E1C]">
+                  <h3 className="mt-1.5 text-[17px] font-bold tracking-[-0.01em] text-[#121212]">
                     Select Your CV
                   </h3>
-
-                  <p className="mt-2 text-sm leading-6 text-[#888079]">
+                  <p className="mt-1.5 text-[13px] text-[#6B7280]">
                     Choose one of your previously uploaded CVs.
                   </p>
-
                 </div>
-
 
                 {/* LOADING STATE */}
                 {loadingResumes ? (
-
-                  <div className="rounded-[20px] border border-white bg-white/65 p-8 text-center">
-
-                    <p className="text-sm text-[#888079]">
-                      Loading your resumes...
-                    </p>
-
+                  <div className="space-y-2.5">
+                    {Array.from({ length: 2 }).map((_, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center gap-4 rounded-[18px] bg-[#F7F7F8] p-4"
+                      >
+                        <div className="h-4 w-4 animate-pulse rounded-full bg-[#E5E7EB]" />
+                        <div className="h-10 w-10 animate-pulse rounded-full bg-[#E5E7EB]" />
+                        <div className="flex-1 space-y-2">
+                          <div className="h-3 w-2/3 animate-pulse rounded bg-[#E5E7EB]" />
+                          <div className="h-2.5 w-1/3 animate-pulse rounded bg-[#E5E7EB]" />
+                        </div>
+                      </div>
+                    ))}
                   </div>
-
                 ) : (
-
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
 
                     {/* RESUME LIST */}
                     {resumes.length > 0 ? (
+                      resumes.map((resume) => {
+                        const isSelected =
+                          selectedResumeId === String(resume.resume_id);
 
-                      resumes.map((resume) => (
+                        return (
+                          <label
+                            key={resume.resume_id}
+                            className={`
+                              flex cursor-pointer items-center gap-3.5
+                              rounded-[18px] border p-4 transition-all duration-200
+                              ${
+                                isSelected
+                                  ? "border-[#C83214] bg-[#FEF2F2] shadow-[0_6px_20px_rgba(200,50,20,0.08)]"
+                                  : "border-transparent bg-[#F7F7F8] hover:bg-[#F3F4F6]"
+                              }
+                            `}
+                          >
+                            {/* RADIO */}
+                            <input
+                              type="radio"
+                              name="resume"
+                              value={resume.resume_id}
+                              checked={isSelected}
+                              onChange={() =>
+                                handleResumeSelect(resume.resume_id)
+                              }
+                              className="sr-only"
+                            />
 
-                        <label
-                          key={resume.resume_id}
-                          className={`flex cursor-pointer items-center gap-4 rounded-[20px] border p-4 transition duration-200 ${
-                            selectedResumeId === String(resume.resume_id)
-                              ? "border-[#84746A] bg-[#EEE9E3] shadow-[0_6px_20px_rgba(40,30,28,0.05)]"
-                              : "border-white bg-white/65 hover:border-[#C9BEB4] hover:bg-white"
-                          }`}
-                        >
-
-                          {/* RADIO INPUT */}
-                          <input
-                            type="radio"
-                            name="resume"
-                            value={resume.resume_id}
-                            checked={
-                              selectedResumeId === String(resume.resume_id)
-                            }
-                            onChange={() =>
-                              handleResumeSelect(resume.resume_id)
-                            }
-                            className="h-4 w-4 accent-[#281E1C]"
-                          />
-
-
-                          {/* FILE ICON */}
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#EAE5DF] text-xl">
-                            📄
-                          </div>
-
-
-                          {/* RESUME INFORMATION */}
-                          <div className="min-w-0 flex-1">
-
-                            <p className="break-all text-sm font-semibold text-[#281E1C]">
-                              {resume.file_name}
-                            </p>
-
-                            <p className="mt-1 text-xs text-[#958D86]">
-                              Uploaded:{" "}
-                              {resume.uploaded_at
-                                ? new Date(
-                                    resume.uploaded_at
-                                  ).toLocaleDateString()
-                                : "Available"}
-                            </p>
-
-                          </div>
-
-
-                          {/* SELECTED INDICATOR */}
-                          {selectedResumeId === String(resume.resume_id) && (
-
-                            <span className="shrink-0 rounded-full bg-[#281E1C] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white">
-                              Selected
+                            {/* Custom radio circle */}
+                            <span
+                              className={`
+                                flex h-4 w-4 shrink-0 items-center justify-center
+                                rounded-full border-2 transition-all duration-150
+                                ${
+                                  isSelected
+                                    ? "border-[#C83214] bg-[#C83214]"
+                                    : "border-[#D1D5DB] bg-white"
+                                }
+                              `}
+                            >
+                              {isSelected && (
+                                <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                              )}
                             </span>
 
-                          )}
+                            {/* FILE ICON */}
+                            <div
+                              className={`
+                                flex h-10 w-10 shrink-0 items-center justify-center
+                                rounded-full transition-colors duration-200
+                                ${
+                                  isSelected
+                                    ? "bg-[#C83214] text-white"
+                                    : "bg-white text-[#121212]"
+                                }
+                              `}
+                            >
+                              <svg
+                                className="h-4 w-4"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <line x1="16" y1="13" x2="8" y2="13" />
+                                <line x1="16" y1="17" x2="8" y2="17" />
+                              </svg>
+                            </div>
 
-                        </label>
+                            {/* RESUME INFO */}
+                            <div className="min-w-0 flex-1">
+                              <p className="break-all text-[13px] font-semibold text-[#121212]">
+                                {resume.file_name}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-[#9CA3AF]">
+                                Uploaded:{" "}
+                                {resume.uploaded_at
+                                  ? new Date(
+                                      resume.uploaded_at
+                                    ).toLocaleDateString()
+                                  : "Available"}
+                              </p>
+                            </div>
 
-                      ))
-
+                            {/* SELECTED PILL */}
+                            {isSelected && (
+                              <span className="shrink-0 rounded-full bg-[#C83214] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white">
+                                Selected
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })
                     ) : (
-
                       /* EMPTY STATE */
-                      <div className="rounded-[20px] border border-dashed border-[#D6CEC6] bg-white/50 p-6 text-center">
-
-                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EAE5DF] text-xl">
-                          📄
+                      <div className="rounded-[18px] border-2 border-dashed border-[#E5E7EB] bg-[#F7F7F8] p-6 text-center">
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#9CA3AF] shadow-sm">
+                          <svg
+                            className="h-5 w-5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" />
+                          </svg>
                         </div>
-
-                        <p className="mt-3 text-sm font-semibold text-[#281E1C]">
+                        <p className="mt-3 text-[13px] font-semibold text-[#121212]">
                           No saved CV found
                         </p>
-
-                        <p className="mt-2 text-xs leading-5 text-[#958D86]">
+                        <p className="mt-1 text-[12px] leading-5 text-[#6B7280]">
                           Upload a new CV below to continue.
                         </p>
-
                       </div>
-
                     )}
 
                   </div>
-
                 )}
 
               </section>
 
-
               {/* ==================================================
                   DIVIDER
               ================================================== */}
-
-              <div className="flex items-center gap-4">
-
-                <div className="h-px flex-1 bg-[#E3DDD7]" />
-
-                <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A69B91]">
-                  OR
+              <div className="flex items-center gap-3">
+                <div className="h-px flex-1 bg-[#F3F4F6]" />
+                <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9CA3AF]">
+                  Or
                 </span>
-
-                <div className="h-px flex-1 bg-[#E3DDD7]" />
-
+                <div className="h-px flex-1 bg-[#F3F4F6]" />
               </div>
-
 
               {/* ==================================================
                   UPLOAD NEW CV
               ================================================== */}
-
               <section>
 
                 <div className="mb-4">
-
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9A8C83]">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C83214]">
                     New Document
                   </p>
-
-                  <h3 className="mt-2 text-lg font-semibold text-[#281E1C]">
+                  <h3 className="mt-1.5 text-[17px] font-bold tracking-[-0.01em] text-[#121212]">
                     Upload a New CV
                   </h3>
-
-                  <p className="mt-1 text-sm text-[#888079]">
+                  <p className="mt-1.5 text-[13px] text-[#6B7280]">
                     PDF or DOCX format, maximum 5 MB.
                   </p>
-
                 </div>
 
-
                 {/* FILE UPLOAD AREA */}
-                <label className="group flex cursor-pointer flex-col items-center justify-center rounded-[22px] border-2 border-dashed border-[#D6CEC6] bg-white/50 px-5 py-8 text-center transition hover:border-[#9B887A] hover:bg-white/80">
-
-                  <span className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#EAE5DF] text-2xl transition group-hover:scale-105">
-                    📤
+                <label
+                  className={`
+                    group flex cursor-pointer flex-col items-center justify-center
+                    rounded-[20px] border-2 border-dashed px-5 py-7 text-center
+                    transition-all duration-200
+                    ${
+                      newFile
+                        ? "border-[#C83214] bg-[#FEF2F2]"
+                        : "border-[#E5E7EB] bg-[#F7F7F8] hover:border-[#C83214] hover:bg-white"
+                    }
+                  `}
+                >
+                  <span
+                    className={`
+                      flex h-14 w-14 items-center justify-center rounded-full
+                      transition-all duration-200 group-hover:scale-105
+                      ${
+                        newFile
+                          ? "bg-[#C83214] text-white"
+                          : "bg-white text-[#121212] shadow-sm"
+                      }
+                    `}
+                  >
+                    {newFile ? (
+                      <svg
+                        className="h-6 w-6"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    ) : (
+                      <svg
+                        className="h-6 w-6"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                      </svg>
+                    )}
                   </span>
 
-                  <span className="mt-4 max-w-full break-all text-sm font-semibold text-[#40332D]">
-                    {newFile
-                      ? newFile.name
-                      : "Click to upload your CV"}
+                  <span className="mt-4 max-w-full break-all text-[13px] font-semibold text-[#121212]">
+                    {newFile ? newFile.name : "Click to upload your CV"}
                   </span>
 
-                  <span className="mt-2 text-xs text-[#A09790]">
+                  <span className="mt-1.5 text-[11px] font-medium text-[#9CA3AF]">
                     PDF / DOCX · Maximum 5 MB
                   </span>
 
@@ -559,118 +600,161 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
                     className="hidden"
                     onChange={handleFileChange}
                   />
-
                 </label>
 
-
-                {/* REMOVE SELECTED FILE */}
+                {/* REMOVE FILE */}
                 {newFile && (
-
                   <button
                     type="button"
                     onClick={() => setNewFile(null)}
-                    className="mt-3 text-xs font-semibold text-[#8A4138] underline underline-offset-4 hover:text-[#672B25]"
+                    className="
+                      mt-3 inline-flex items-center gap-1.5 text-[12px]
+                      font-semibold text-[#DC2626] transition hover:text-[#B91C1C]
+                    "
                   >
+                    <svg
+                      className="h-3.5 w-3.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    </svg>
                     Remove selected file
                   </button>
-
                 )}
 
               </section>
 
-
               {/* ==================================================
                   ERROR MESSAGE
               ================================================== */}
-
               {error && (
-
-                <div className="rounded-[18px] border border-[#E8D5D1] bg-[#F7ECE9] p-4">
-
-                  <p className="text-sm leading-6 text-[#873F35]">
+                <div
+                  role="alert"
+                  className="
+                    flex items-start gap-3 rounded-[16px] border
+                    border-[#FEE2E2] bg-[#FEF2F2] px-4 py-3
+                  "
+                >
+                  <span
+                    className="
+                      flex h-5 w-5 shrink-0 items-center justify-center
+                      rounded-full bg-[#DC2626] text-[11px] font-bold text-white
+                    "
+                  >
+                    !
+                  </span>
+                  <p className="pt-0.5 text-[12px] font-medium leading-5 text-[#DC2626]">
                     {error}
                   </p>
-
                 </div>
-
               )}
-
 
               {/* ==================================================
                   SUCCESS MESSAGE
               ================================================== */}
-
               {success && (
-
-                <div className="rounded-[18px] border border-[#D5E2D5] bg-[#EDF3EC] p-4">
-
-                  <p className="text-sm font-semibold leading-6 text-[#466448]">
-                    ✓ {success}
+                <div
+                  role="status"
+                  className="
+                    flex items-start gap-3 rounded-[16px] border
+                    border-[#D1FAE5] bg-[#ECFDF5] px-4 py-3
+                  "
+                >
+                  <span
+                    className="
+                      flex h-5 w-5 shrink-0 items-center justify-center
+                      rounded-full bg-[#16A34A] text-[11px] font-bold text-white
+                    "
+                  >
+                    ✓
+                  </span>
+                  <p className="pt-0.5 text-[12px] font-medium leading-5 text-[#16A34A]">
+                    {success}
                   </p>
-
                 </div>
-
               )}
-
 
               {/* ==================================================
                   ACTION BUTTONS
               ================================================== */}
+              <div className="flex flex-col-reverse gap-3 border-t border-[#F3F4F6] pt-6 sm:flex-row sm:justify-end">
 
-              <div className="flex flex-col-reverse gap-3 border-t border-[#E7E1DB] pt-6 sm:flex-row sm:justify-end">
-
-                {/* CANCEL BUTTON */}
+                {/* CANCEL */}
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-full border border-[#DAD3CC] bg-white/70 px-7 py-3.5 text-sm font-medium text-[#514740] transition hover:bg-[#EBE7E1]"
+                  className="
+                    inline-flex items-center justify-center gap-2
+                    rounded-full border border-[#E5E7EB] bg-white
+                    px-7 py-3 text-[13px] font-medium text-[#121212]
+                    shadow-sm transition-all duration-200
+                    hover:bg-[#F7F7F8] hover:-translate-y-0.5
+                  "
                 >
                   Cancel
                 </button>
 
-
-                {/* SUBMIT / DONE BUTTON */}
+                {/* SUBMIT / DONE */}
                 {success ? (
-
                   <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-full bg-[#466448] px-8 py-3.5 text-sm font-semibold text-white transition hover:bg-[#38523A]"
+                    className="
+                      inline-flex items-center justify-center gap-2
+                      rounded-full bg-[#16A34A] px-7 py-3 text-[13px]
+                      font-semibold text-white
+                      shadow-[0_8px_20px_rgba(22,163,74,0.25)]
+                      transition-all duration-200 hover:bg-[#15803D]
+                      hover:-translate-y-0.5
+                    "
                   >
-                    Done
+                    Done <span aria-hidden="true">→</span>
                   </button>
-
                 ) : (
-
                   <button
                     type="button"
                     onClick={handleApply}
-                    disabled={
-                      submitting ||
-                      loadingResumes ||
-                      !!authError
-                    }
-                    className="rounded-full bg-[#281E1C] px-8 py-3.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(40,30,28,0.14)] transition hover:-translate-y-0.5 hover:bg-[#40312D] disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={submitting || loadingResumes || !!authError}
+                    className="
+                      inline-flex items-center justify-center gap-2
+                      rounded-full bg-[#0D0D0D] px-7 py-3 text-[13px]
+                      font-semibold text-white
+                      shadow-[0_8px_20px_rgba(0,0,0,0.15)]
+                      transition-all duration-200 hover:bg-[#222]
+                      hover:-translate-y-0.5
+                      focus:outline-none focus:ring-2 focus:ring-[#C83214]/40
+                      focus:ring-offset-2
+                      disabled:cursor-not-allowed disabled:opacity-60
+                      disabled:hover:translate-y-0
+                    "
                   >
-                    {submitting
-                      ? "Submitting..."
-                      : "Submit Application"}
+                    {submitting ? (
+                      <>
+                        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                        Submitting...
+                      </>
+                    ) : (
+                      <>
+                        Submit Application <span aria-hidden="true">→</span>
+                      </>
+                    )}
                   </button>
-
                 )}
 
               </div>
 
             </>
-
           )}
 
         </div>
 
       </div>
-
     </div>
-
   );
 };
 

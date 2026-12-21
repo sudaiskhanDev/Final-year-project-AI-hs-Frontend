@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from "react";
@@ -51,7 +50,7 @@ const About = () => {
   ];
 
   return (
-    <main className="bg-[#EAEAE8] text-[#281E1C] overflow-hidden">
+    <main className="overflow-hidden bg-[#F7F4F1] text-[#121212]">
 
       {/* =========================================
           HERO SECTION
@@ -59,26 +58,34 @@ const About = () => {
 
       <section className="relative px-6 py-20 sm:py-28 lg:px-12">
 
-        <div className="mx-auto max-w-7xl">
+        {/* Subtle top ambient glow (reference-inspired, very light) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(200,50,20,0.08),transparent_60%)]"
+        />
+
+        <div className="relative mx-auto max-w-7xl">
 
           <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-2">
 
             {/* LEFT CONTENT */}
             <div>
 
-              <span className="inline-flex items-center rounded-full border border-[#D5D0C9] bg-white/60 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#7D746D]">
+              {/* Eyebrow pill — crimson dot */}
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6B7280] shadow-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#C83214]" />
                 About JobNest
               </span>
 
-              <h1 className="mt-7 max-w-2xl text-4xl font-semibold leading-[1.15] tracking-tight sm:text-5xl lg:text-6xl">
+              <h1 className="mt-7 max-w-2xl text-4xl font-bold leading-[1.08] tracking-[-0.02em] sm:text-5xl lg:text-6xl">
                 Connecting
-                <span className="block text-[#8A7569]">
+                <span className="block text-[#C83214]">
                   Talent With
                 </span>
                 Opportunity.
               </h1>
 
-              <p className="mt-7 max-w-xl text-base leading-8 text-[#716B65]">
+              <p className="mt-7 max-w-xl text-[15px] leading-8 text-[#6B7280]">
                 JobNest is a modern recruitment platform designed
                 to bring job seekers and employers together.
                 We combine intelligent technology with a simple
@@ -86,18 +93,29 @@ const About = () => {
                 and discovering the right talent easier.
               </p>
 
-              <div className="mt-9 flex flex-wrap gap-4">
+              {/* CTA row — dark charcoal primary + white secondary */}
+              <div className="mt-9 flex flex-wrap gap-3">
 
                 <Link
                   href="/jobs"
-                  className="rounded-full bg-[#281E1C] px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#281E1C]/10 transition hover:-translate-y-0.5 hover:bg-[#40312D]"
+                  className="
+                    inline-flex items-center gap-2 rounded-full bg-[#0D0D0D]
+                    px-7 py-3.5 text-[13px] font-semibold text-white
+                    shadow-[0_8px_20px_rgba(0,0,0,0.15)]
+                    transition-all duration-200 hover:bg-[#222] hover:-translate-y-0.5
+                  "
                 >
-                  Explore Jobs →
+                  Explore Jobs <span aria-hidden="true">→</span>
                 </Link>
 
                 <Link
                   href="/Auth/Register"
-                  className="rounded-full border border-[#CFC8C0] bg-white/50 px-8 py-3.5 text-sm font-semibold text-[#40332D] transition hover:bg-white"
+                  className="
+                    inline-flex items-center gap-2 rounded-full border border-[#E5E7EB]
+                    bg-white px-7 py-3.5 text-[13px] font-medium text-[#121212]
+                    shadow-sm transition-all duration-200 hover:bg-[#F3F4F6]
+                    hover:-translate-y-0.5
+                  "
                 >
                   Join JobNest
                 </Link>
@@ -107,46 +125,51 @@ const About = () => {
             </div>
 
 
-            {/* RIGHT VISUAL */}
+            {/* RIGHT VISUAL — Stacked White Card with Dark Tooltip Inset */}
             <div className="relative">
 
-              <div className="relative overflow-hidden rounded-[36px] border border-white/80 bg-gradient-to-br from-[#D9D3CC] via-[#C9BEB4] to-[#A9988C] p-8 shadow-[0_30px_70px_rgba(40,30,28,0.10)] sm:p-12">
+              {/* Stacked translucent layer peek (reference credit-card stack idea) */}
+              <div
+                aria-hidden="true"
+                className="absolute -top-3 inset-x-8 h-24 rounded-[24px] bg-white/60 shadow-[0_8px_24px_rgba(80,20,0,0.05)]"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute -top-1.5 inset-x-4 h-24 rounded-[24px] bg-white/80 shadow-[0_8px_24px_rgba(80,20,0,0.06)]"
+              />
 
-                {/* Decorative circles */}
-                <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full border border-white/30" />
+              {/* Main Card */}
+              <div className="relative rounded-[24px] bg-white p-8 shadow-[0_12px_32px_rgba(80,20,0,0.08)] sm:p-10">
 
-                <div className="absolute -right-10 -top-10 h-52 w-52 rounded-full border border-white/30" />
+                {/* Card top row */}
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9CA3AF]">
+                    Our Purpose
+                  </p>
+                  <span className="rounded-full bg-[#FEF2F2] px-3 py-1 text-[11px] font-bold text-[#C83214] tabular-nums">
+                    ↗ 2026
+                  </span>
+                </div>
 
-                <div className="relative z-10 flex min-h-[340px] flex-col justify-between sm:min-h-[390px]">
+                {/* Heading */}
+                <h2 className="mt-5 max-w-sm text-3xl font-semibold leading-tight tracking-tight text-[#121212] sm:text-4xl">
+                  Building better connections for better careers.
+                </h2>
 
+                {/* Dark charcoal inset — reference tooltip style */}
+                <div className="mt-8 flex items-center justify-between gap-4 rounded-[16px] bg-[#0D0D0D] p-5 shadow-[0_8px_20px_rgba(0,0,0,0.25)]">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#65564D]">
-                      Our Purpose
+                    <p className="text-[13px] font-semibold text-white">
+                      One Platform.
                     </p>
-
-                    <h2 className="mt-5 max-w-sm text-3xl font-semibold leading-tight tracking-tight text-[#281E1C] sm:text-4xl">
-                      Building better connections for better careers.
-                    </h2>
+                    <p className="mt-0.5 text-xs text-white/65">
+                      Endless Possibilities.
+                    </p>
                   </div>
 
-                  <div className="flex items-end justify-between">
-
-                    <div>
-                      <p className="text-sm font-medium text-[#5D5149]">
-                        One Platform.
-                      </p>
-
-                      <p className="mt-1 text-sm text-[#74655C]">
-                        Endless Possibilities.
-                      </p>
-                    </div>
-
-                    <div className="flex h-20 w-20 items-center justify-center rounded-[26px] border border-white/50 bg-white/30 text-4xl text-[#281E1C] shadow-lg backdrop-blur-xl sm:h-24 sm:w-24">
-                      ✦
-                    </div>
-
-                  </div>
-
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-xl text-[#0D0D0D]">
+                    ✦
+                  </span>
                 </div>
 
               </div>
@@ -164,28 +187,26 @@ const About = () => {
           INTRODUCTION SECTION
       ========================================= */}
 
-      <section className="bg-[#F5F4F1] px-6 py-20 sm:py-24 lg:px-12">
+      <section className="bg-[#FBFAF8] px-6 py-20 sm:py-24 lg:px-12">
 
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center">
 
           <div>
 
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#95867A]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C83214]">
               Who We Are
             </p>
 
-            <h2 className="mt-5 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+            <h2 className="mt-4 text-3xl font-bold leading-tight tracking-[-0.02em] sm:text-4xl">
               A smarter way to
-              <span className="text-[#927D70]">
-                {" "}build careers.
-              </span>
+              <span className="text-[#C83214]"> build careers.</span>
             </h2>
 
           </div>
 
           <div className="space-y-5">
 
-            <p className="text-sm leading-8 text-[#716B65] sm:text-base">
+            <p className="text-[15px] leading-8 text-[#6B7280]">
               Finding a job or selecting the right candidate can
               be challenging. JobNest aims to simplify this
               process by bringing job listings, candidate
@@ -193,7 +214,7 @@ const About = () => {
               in one organized platform.
             </p>
 
-            <p className="text-sm leading-8 text-[#716B65] sm:text-base">
+            <p className="text-[15px] leading-8 text-[#6B7280]">
               Whether you are beginning your professional journey
               or managing recruitment for an organization,
               JobNest provides a centralized environment to
@@ -217,30 +238,30 @@ const About = () => {
 
           <div className="mb-12 max-w-2xl">
 
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#95867A]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C83214]">
               Our Direction
             </p>
 
-            <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h2 className="mt-4 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
               What drives JobNest
             </h2>
 
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
 
             {/* MISSION */}
-            <div className="rounded-[30px] border border-white/80 bg-white/65 p-8 shadow-[0_12px_35px_rgba(40,30,28,0.04)] sm:p-10">
+            <div className="rounded-[24px] bg-white p-8 shadow-[0_12px_32px_rgba(80,20,0,0.08)] sm:p-10">
 
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EAE5DF] text-2xl text-[#493831]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#0D0D0D] text-lg text-white">
                 ◎
               </div>
 
-              <h3 className="mt-7 text-2xl font-semibold">
+              <h3 className="mt-6 text-2xl font-semibold tracking-tight">
                 Our Mission
               </h3>
 
-              <p className="mt-4 text-sm leading-8 text-[#716B65]">
+              <p className="mt-3 text-sm leading-8 text-[#6B7280]">
                 Our mission is to simplify recruitment by
                 connecting talented individuals with meaningful
                 career opportunities and helping organizations
@@ -252,17 +273,17 @@ const About = () => {
 
 
             {/* VISION */}
-            <div className="rounded-[30px] border border-white/80 bg-white/65 p-8 shadow-[0_12px_35px_rgba(40,30,28,0.04)] sm:p-10">
+            <div className="rounded-[24px] bg-white p-8 shadow-[0_12px_32px_rgba(80,20,0,0.08)] sm:p-10">
 
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EAE5DF] text-2xl text-[#493831]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#0D0D0D] text-lg text-white">
                 ✧
               </div>
 
-              <h3 className="mt-7 text-2xl font-semibold">
+              <h3 className="mt-6 text-2xl font-semibold tracking-tight">
                 Our Vision
               </h3>
 
-              <p className="mt-4 text-sm leading-8 text-[#716B65]">
+              <p className="mt-3 text-sm leading-8 text-[#6B7280]">
                 Our vision is to create a more connected and
                 efficient recruitment ecosystem where technology
                 helps people find the right opportunities and
@@ -282,21 +303,21 @@ const About = () => {
           PLATFORM FEATURES
       ========================================= */}
 
-      <section className="bg-[#F5F4F1] px-6 py-20 sm:py-24 lg:px-12">
+      <section className="bg-[#FBFAF8] px-6 py-20 sm:py-24 lg:px-12">
 
         <div className="mx-auto max-w-7xl">
 
           <div className="mx-auto mb-14 max-w-2xl text-center">
 
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#95867A]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C83214]">
               What We Offer
             </p>
 
-            <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h2 className="mt-4 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
               Everything in one place.
             </h2>
 
-            <p className="mt-4 text-sm leading-7 text-[#827A73]">
+            <p className="mt-4 text-[15px] leading-7 text-[#6B7280]">
               Tools and features designed to make the recruitment
               journey simpler for candidates and employers.
             </p>
@@ -310,26 +331,31 @@ const About = () => {
 
               <div
                 key={feature.number}
-                className="group rounded-[28px] border border-white bg-white/70 p-7 shadow-[0_10px_30px_rgba(40,30,28,0.035)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(40,30,28,0.08)] sm:p-8"
+                className="
+                  group rounded-[24px] bg-white p-7
+                  shadow-[0_12px_32px_rgba(80,20,0,0.08)]
+                  transition-all duration-200
+                  hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(80,20,0,0.12)]
+                "
               >
 
                 <div className="flex items-center justify-between">
 
-                  <span className="text-xs font-semibold tracking-widest text-[#A1978D]">
+                  <span className="text-[11px] font-semibold tracking-widest text-[#9CA3AF] tabular-nums">
                     {feature.number}
                   </span>
 
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAE5DF] text-2xl text-[#493831]">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#0D0D0D] text-lg text-white transition-transform duration-200 group-hover:scale-105">
                     {feature.icon}
                   </span>
 
                 </div>
 
-                <h3 className="mt-8 text-xl font-semibold tracking-tight text-[#281E1C]">
+                <h3 className="mt-7 text-lg font-semibold tracking-tight text-[#121212]">
                   {feature.title}
                 </h3>
 
-                <p className="mt-4 text-sm leading-7 text-[#827A73]">
+                <p className="mt-3 text-sm leading-7 text-[#6B7280]">
                   {feature.description}
                 </p>
 
@@ -356,15 +382,15 @@ const About = () => {
 
             <div>
 
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#95867A]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C83214]">
                 Our Values
               </p>
 
-              <h2 className="mt-4 max-w-md text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+              <h2 className="mt-4 max-w-md text-3xl font-bold leading-tight tracking-[-0.02em] sm:text-4xl">
                 Principles behind everything we build.
               </h2>
 
-              <p className="mt-5 max-w-md text-sm leading-8 text-[#827A73]">
+              <p className="mt-5 max-w-md text-[15px] leading-8 text-[#6B7280]">
                 Our approach is guided by making recruitment
                 experiences more helpful, organized, and
                 technology-driven.
@@ -373,26 +399,31 @@ const About = () => {
             </div>
 
 
-            <div className="space-y-4">
+            <div className="space-y-3">
 
-              {values.map((value, index) => (
+              {values.map((value) => (
 
                 <div
                   key={value.title}
-                  className="flex gap-5 rounded-[22px] border border-white/80 bg-white/55 p-5 transition hover:bg-white/85 sm:p-6"
+                  className="
+                    flex gap-4 rounded-[20px] border border-[#F3F4F6] bg-white p-5
+                    shadow-[0_6px_20px_rgba(80,20,0,0.05)]
+                    transition-all duration-200 hover:-translate-y-0.5
+                    hover:shadow-[0_12px_30px_rgba(80,20,0,0.08)]
+                  "
                 >
 
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EAE5DF] text-xl text-[#493831]">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0D0D0D] text-base text-white">
                     {value.icon}
                   </div>
 
                   <div>
 
-                    <h3 className="text-base font-semibold text-[#281E1C]">
+                    <h3 className="text-[15px] font-semibold text-[#121212]">
                       {value.title}
                     </h3>
 
-                    <p className="mt-2 text-sm leading-7 text-[#827A73]">
+                    <p className="mt-1.5 text-sm leading-7 text-[#6B7280]">
                       {value.description}
                     </p>
 
@@ -417,37 +448,66 @@ const About = () => {
 
       <section className="px-6 pb-20 sm:pb-24 lg:px-12">
 
-        <div className="mx-auto max-w-7xl overflow-hidden rounded-[34px] bg-gradient-to-br from-[#281E1C] via-[#342723] to-[#493831] px-7 py-14 text-center shadow-[0_25px_60px_rgba(40,30,28,0.14)] sm:px-12 sm:py-20">
+        <div className="mx-auto max-w-7xl">
 
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#D5C5B9]">
-            Start Your Journey
-          </p>
+          {/* Small trust strip (reference-style pill badges) */}
+          <div className="mb-5 flex flex-wrap items-center justify-center gap-2.5">
+            <span className="rounded-full border border-[#E5E7EB] bg-white px-4 py-1.5 text-[11px] font-medium text-[#6B7280] shadow-sm">
+              ✦ AI-Powered
+            </span>
+            <span className="rounded-full border border-[#E5E7EB] bg-white px-4 py-1.5 text-[11px] font-medium text-[#6B7280] shadow-sm">
+              ✦ Built for Everyone
+            </span>
+            <span className="rounded-full border border-[#E5E7EB] bg-white px-4 py-1.5 text-[11px] font-medium text-[#6B7280] shadow-sm">
+              ✦ 3.4x Faster Screening
+            </span>
+          </div>
 
-          <h2 className="mx-auto mt-5 max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-[#FAF8F5] sm:text-5xl">
-            Your next opportunity starts here.
-          </h2>
+          {/* Dark CTA block — matches reference charcoal */}
+          <div className="overflow-hidden rounded-[28px] bg-[#0D0D0D] px-7 py-14 text-center shadow-[0_25px_60px_rgba(0,0,0,0.25)] sm:px-12 sm:py-20">
 
-          <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-[#D1C3B9]">
-            Discover opportunities, showcase your skills, and
-            take the next step in your professional journey with
-            JobNest.
-          </p>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/75">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#C83214]" />
+              Start Your Journey
+            </span>
 
-          <div className="mt-9 flex flex-wrap justify-center gap-4">
+            <h2 className="mx-auto mt-6 max-w-2xl text-3xl font-bold leading-tight tracking-[-0.02em] text-white sm:text-5xl">
+              Your next opportunity starts here.
+            </h2>
 
-            <Link
-              href="/jobs"
-              className="rounded-full bg-[#F5F1EC] px-8 py-3.5 text-sm font-semibold text-[#281E1C] transition hover:-translate-y-0.5 hover:bg-white"
-            >
-              Find Jobs →
-            </Link>
+            <p className="mx-auto mt-5 max-w-xl text-[15px] leading-7 text-white/65">
+              Discover opportunities, showcase your skills, and
+              take the next step in your professional journey with
+              JobNest.
+            </p>
 
-            <Link
-              href="/Auth/Register"
-              className="rounded-full border border-white/25 bg-white/10 px-8 py-3.5 text-sm font-semibold text-white transition hover:bg-white/20"
-            >
-              Create Account
-            </Link>
+            <div className="mt-9 flex flex-wrap justify-center gap-3">
+
+              <Link
+                href="/jobs"
+                className="
+                  inline-flex items-center gap-2 rounded-full bg-white px-8 py-3.5
+                  text-[13px] font-semibold text-[#121212]
+                  shadow-[0_8px_24px_rgba(0,0,0,0.3)]
+                  transition-all duration-200 hover:bg-white/90 hover:-translate-y-0.5
+                "
+              >
+                Find Jobs <span aria-hidden="true">→</span>
+              </Link>
+
+              <Link
+                href="/Auth/Register"
+                className="
+                  inline-flex items-center gap-2 rounded-full border border-white/25
+                  bg-white/10 px-8 py-3.5 text-[13px] font-medium text-white
+                  backdrop-blur-md transition-all duration-200 hover:bg-white/20
+                  hover:-translate-y-0.5
+                "
+              >
+                Create Account
+              </Link>
+
+            </div>
 
           </div>
 
