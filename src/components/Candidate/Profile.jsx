@@ -102,6 +102,9 @@ const Profile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
 
+  // Picture already uploaded?
+  const hasProfilePicture = Boolean(profile?.profile_picture);
+
   const profileImage =
     imagePreview || getImageUrl(profile?.profile_picture);
 
@@ -187,6 +190,7 @@ const Profile = () => {
         gender: p.gender || "",
         address: p.address || "",
       });
+
     } catch (error) {
       setErrorMessage(error.message || "Something went wrong.");
     } finally {
@@ -220,6 +224,17 @@ const Profile = () => {
   // ============================================================
 
   const handleImageChange = (e) => {
+
+    // Extra frontend protection
+    if (hasProfilePicture) {
+      setErrorMessage(
+        "Your profile picture is already uploaded and cannot be changed."
+      );
+
+      e.target.value = "";
+      return;
+    }
+
     const file = e.target.files?.[0];
 
     if (!file) return;
@@ -257,6 +272,12 @@ const Profile = () => {
   // ============================================================
 
   const handleCropConfirm = async () => {
+
+    if (hasProfilePicture) {
+      setCropError("Profile picture cannot be changed.");
+      return;
+    }
+
     if (!cropImage || !croppedAreaPixels) {
       setCropError("Please select the crop area first.");
       return;
@@ -278,7 +299,7 @@ const Profile = () => {
       setImagePreview(previewUrl);
       setCropModalOpen(false);
       setCropError("");
-      setSuccessMessage("");
+
     } catch {
       setCropError("Unable to crop image. Please try again.");
     }
@@ -295,6 +316,10 @@ const Profile = () => {
   };
 
   const removeSelectedImage = () => {
+
+    // Only temporary selection can be removed
+    if (hasProfilePicture) return;
+
     setSelectedImage(null);
     setImagePreview("");
 
@@ -376,7 +401,9 @@ const Profile = () => {
 
       let body;
 
-      if (selectedImage) {
+      // Upload picture only if no picture exists yet
+      if (selectedImage && !hasProfilePicture) {
+
         const formDataToSend = new FormData();
 
         Object.entries(payload).forEach(([key, value]) => {
@@ -386,7 +413,9 @@ const Profile = () => {
         formDataToSend.append("profile_picture", selectedImage);
 
         body = formDataToSend;
+
       } else {
+
         headers["Content-Type"] = "application/json";
         body = JSON.stringify(payload);
       }
@@ -449,6 +478,7 @@ const Profile = () => {
       } catch {
         // Ignore localStorage errors
       }
+
     } catch (error) {
       setErrorMessage(error.message || "Something went wrong.");
     } finally {
@@ -521,6 +551,7 @@ const Profile = () => {
             <div className="space-y-6 py-10">
               <div className="h-7 w-40 animate-pulse rounded bg-[#F3F4F6]" />
               <div className="h-3 w-56 animate-pulse rounded bg-[#F3F4F6]" />
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <div
@@ -597,9 +628,11 @@ const Profile = () => {
               {successMessage && (
                 <div className="flex items-start gap-3 rounded-[16px] border border-[#D1FAE5] bg-[#ECFDF5] px-4 py-3">
                   <span className="font-bold text-[#16A34A]">✓</span>
+
                   <span className="flex-1 text-[12px] font-medium text-[#16A34A]">
                     {successMessage}
                   </span>
+
                   <button
                     onClick={() => setSuccessMessage("")}
                     className="text-[11px] text-[#16A34A]"
@@ -613,9 +646,11 @@ const Profile = () => {
               {errorMessage && (
                 <div className="flex items-start gap-3 rounded-[16px] border border-[#FEE2E2] bg-[#FEF2F2] px-4 py-3">
                   <span className="font-bold text-[#DC2626]">!</span>
+
                   <span className="flex-1 text-[12px] text-[#DC2626]">
                     {errorMessage}
                   </span>
+
                   <button
                     onClick={() => setErrorMessage("")}
                     className="text-[11px] text-[#DC2626]"
@@ -704,51 +739,85 @@ const Profile = () => {
 
                       <div className="flex-1 space-y-3">
 
-                        <p className="text-[14px] font-semibold">
-                          Upload and crop your profile picture
-                        </p>
+                        {hasProfilePicture ? (
 
-                        <p className="text-[12px] leading-5 text-[#8A8A8A]">
-                          Choose an image, adjust its position and zoom,
-                          then confirm your square crop.
-                        </p>
+                          /* PICTURE ALREADY UPLOADED */
+                          <>
+                            <div className="flex items-center gap-2">
+                              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ECFDF5] text-[12px] font-bold text-[#16A34A]">
+                                ✓
+                              </span>
 
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/*"
-                          onChange={handleImageChange}
-                          disabled={saving}
-                          className="hidden"
-                          id="profile-picture-input"
-                        />
+                              <p className="text-[14px] font-semibold text-[#121212]">
+                                Profile Picture Verified for Your Account
+                              </p>
+                            </div>
 
-                        <div className="flex flex-wrap gap-3">
+                            <p className="text-[12px] leading-5 text-[#8A8A8A]">
+                              Your profile picture has already been uploaded.
+                              For candidate identity verification, changing
+                              or replacing this picture is not allowed.
+                            </p>
 
-                          <label
-                            htmlFor="profile-picture-input"
-                            className="inline-flex cursor-pointer items-center rounded-full bg-[#0D0D0D] px-5 py-2.5 text-[12px] font-semibold text-white transition hover:bg-[#333]"
-                          >
-                            ↑ Choose Image
-                          </label>
+                            <span className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-[11px] font-semibold text-[#6B7280]">
+                              <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
+                              Picture Locked
+                            </span>
+                          </>
 
-                          {selectedImage && (
-                            <button
-                              type="button"
-                              onClick={removeSelectedImage}
+                        ) : (
+
+                          /* FIRST-TIME UPLOAD */
+                          <>
+                            <p className="text-[14px] font-semibold">
+                              Upload and crop your profile picture
+                            </p>
+
+                            <p className="text-[12px] leading-5 text-[#8A8A8A]">
+                              Choose an image, adjust its position and zoom,
+                              then confirm your square crop. Once uploaded,
+                              you will not be able to change it.
+                            </p>
+
+                            <input
+                              ref={fileInputRef}
+                              type="file"
+                              accept="image/*"
+                              onChange={handleImageChange}
                               disabled={saving}
-                              className="rounded-full border border-[#E5E7EB] bg-white px-5 py-2.5 text-[12px] font-medium text-[#6B7280] hover:bg-[#F3F4F6]"
-                            >
-                              Remove Selection
-                            </button>
-                          )}
+                              className="hidden"
+                              id="profile-picture-input"
+                            />
 
-                        </div>
+                            <div className="flex flex-wrap gap-3">
 
-                        {selectedImage && (
-                          <p className="break-all text-[11px] font-medium text-[#16A34A]">
-                            Cropped image: {selectedImage.name}
-                          </p>
+                              <label
+                                htmlFor="profile-picture-input"
+                                className="inline-flex cursor-pointer items-center rounded-full bg-[#0D0D0D] px-5 py-2.5 text-[12px] font-semibold text-white transition hover:bg-[#333]"
+                              >
+                                ↑ Choose Image
+                              </label>
+
+                              {selectedImage && (
+                                <button
+                                  type="button"
+                                  onClick={removeSelectedImage}
+                                  disabled={saving}
+                                  className="rounded-full border border-[#E5E7EB] bg-white px-5 py-2.5 text-[12px] font-medium text-[#6B7280] hover:bg-[#F3F4F6]"
+                                >
+                                  Remove Selection
+                                </button>
+                              )}
+
+                            </div>
+
+                            {selectedImage && (
+                              <p className="break-all text-[11px] font-medium text-[#16A34A]">
+                                Cropped image: {selectedImage.name}
+                              </p>
+                            )}
+                          </>
+
                         )}
 
                       </div>
@@ -876,7 +945,7 @@ const Profile = () => {
           IMAGE CROP MODAL
       ======================================================== */}
 
-      {cropModalOpen && cropImage && (
+      {cropModalOpen && cropImage && !hasProfilePicture && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
 
           <div className="w-full max-w-xl overflow-hidden rounded-[24px] bg-white shadow-2xl">
