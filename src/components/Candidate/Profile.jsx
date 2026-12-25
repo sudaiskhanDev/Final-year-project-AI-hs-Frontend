@@ -81,6 +81,8 @@ const Profile = () => {
     date_of_birth: "",
     gender: "",
     address: "",
+    professional_headline: "",
+    professional_summary: "",
   });
 
   const [selectedImage, setSelectedImage] = useState(null);
@@ -189,6 +191,8 @@ const Profile = () => {
         date_of_birth: p.date_of_birth || "",
         gender: p.gender || "",
         address: p.address || "",
+        professional_headline: p.professional_headline || "",
+        professional_summary: p.professional_summary || "",
       });
 
     } catch (error) {
@@ -224,8 +228,6 @@ const Profile = () => {
   // ============================================================
 
   const handleImageChange = (e) => {
-
-    // Extra frontend protection
     if (hasProfilePicture) {
       setErrorMessage(
         "Your profile picture is already uploaded and cannot be changed."
@@ -272,7 +274,6 @@ const Profile = () => {
   // ============================================================
 
   const handleCropConfirm = async () => {
-
     if (hasProfilePicture) {
       setCropError("Profile picture cannot be changed.");
       return;
@@ -316,8 +317,6 @@ const Profile = () => {
   };
 
   const removeSelectedImage = () => {
-
-    // Only temporary selection can be removed
     if (hasProfilePicture) return;
 
     setSelectedImage(null);
@@ -352,6 +351,11 @@ const Profile = () => {
       !/^[+]?[\d\s\-()]{7,20}$/.test(formData.phone_no.trim())
     ) {
       errors.phone_no = "Please enter a valid phone number.";
+    }
+
+    if (formData.professional_headline.length > 150) {
+      errors.professional_headline =
+        "Headline cannot exceed 150 characters.";
     }
 
     return errors;
@@ -393,6 +397,10 @@ const Profile = () => {
         date_of_birth: formData.date_of_birth || "",
         gender: formData.gender || "",
         address: formData.address.trim() || "",
+        professional_headline:
+          formData.professional_headline.trim() || "",
+        professional_summary:
+          formData.professional_summary.trim() || "",
       };
 
       const headers = {
@@ -403,7 +411,6 @@ const Profile = () => {
 
       // Upload picture only if no picture exists yet
       if (selectedImage && !hasProfilePicture) {
-
         const formDataToSend = new FormData();
 
         Object.entries(payload).forEach(([key, value]) => {
@@ -415,7 +422,6 @@ const Profile = () => {
         body = formDataToSend;
 
       } else {
-
         headers["Content-Type"] = "application/json";
         body = JSON.stringify(payload);
       }
@@ -451,6 +457,10 @@ const Profile = () => {
         date_of_birth: data.data.date_of_birth || "",
         gender: data.data.gender || "",
         address: data.data.address || "",
+        professional_headline:
+          data.data.professional_headline || "",
+        professional_summary:
+          data.data.professional_summary || "",
       });
 
       setSelectedImage(null);
@@ -498,6 +508,8 @@ const Profile = () => {
       date_of_birth: profile?.date_of_birth || "",
       gender: profile?.gender || "",
       address: profile?.address || "",
+      professional_headline: profile?.professional_headline || "",
+      professional_summary: profile?.professional_summary || "",
     });
 
     setSelectedImage(null);
@@ -602,7 +614,7 @@ const Profile = () => {
                   </h2>
 
                   <p className="mt-1.5 text-[13px] text-[#6B7280]">
-                    Manage your personal information
+                    Manage your personal and professional information
                   </p>
                 </div>
 
@@ -685,30 +697,61 @@ const Profile = () => {
 
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {/* PERSONAL INFORMATION */}
+                  <div>
+                    <h3 className="mb-4 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
+                      Personal Information
+                    </h3>
 
-                    <InfoField label="Full Name" value={profile?.full_name} />
-                    <InfoField label="Email" value={profile?.email} />
-                    <InfoField label="Phone" value={profile?.phone_no} />
-                    <InfoField label="Date of Birth" value={profile?.date_of_birth} />
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 
-                    <InfoField
-                      label="Gender"
-                      value={
-                        profile?.gender
-                          ? profile.gender.charAt(0).toUpperCase() +
-                            profile.gender.slice(1)
-                          : null
-                      }
-                    />
+                      <InfoField label="Full Name" value={profile?.full_name} />
+                      <InfoField label="Email" value={profile?.email} />
+                      <InfoField label="Phone" value={profile?.phone_no} />
+                      <InfoField label="Date of Birth" value={profile?.date_of_birth} />
 
-                    <InfoField
-                      label="Address"
-                      value={profile?.address}
-                      fullWidth
-                    />
+                      <InfoField
+                        label="Gender"
+                        value={
+                          profile?.gender
+                            ? profile.gender.charAt(0).toUpperCase() +
+                              profile.gender.slice(1)
+                            : null
+                        }
+                      />
 
+                      <InfoField
+                        label="Address"
+                        value={profile?.address}
+                        fullWidth
+                      />
+
+                    </div>
                   </div>
+
+                  {/* PROFESSIONAL INFORMATION */}
+                  <div className="border-t border-[#F3F4F6] pt-6">
+                    <h3 className="mb-4 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
+                      Professional Information
+                    </h3>
+
+                    <div className="grid grid-cols-1 gap-3">
+
+                      <InfoField
+                        label="Professional Headline"
+                        value={profile?.professional_headline}
+                        fullWidth
+                      />
+
+                      <InfoField
+                        label="Professional Summary"
+                        value={profile?.professional_summary}
+                        fullWidth
+                      />
+
+                    </div>
+                  </div>
+
                 </div>
 
               ) : (
@@ -740,8 +783,6 @@ const Profile = () => {
                       <div className="flex-1 space-y-3">
 
                         {hasProfilePicture ? (
-
-                          /* PICTURE ALREADY UPLOADED */
                           <>
                             <div className="flex items-center gap-2">
                               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ECFDF5] text-[12px] font-bold text-[#16A34A]">
@@ -766,8 +807,6 @@ const Profile = () => {
                           </>
 
                         ) : (
-
-                          /* FIRST-TIME UPLOAD */
                           <>
                             <p className="text-[14px] font-semibold">
                               Upload and crop your profile picture
@@ -817,7 +856,6 @@ const Profile = () => {
                               </p>
                             )}
                           </>
-
                         )}
 
                       </div>
@@ -825,82 +863,145 @@ const Profile = () => {
                   </div>
 
                   {/* PERSONAL INFORMATION */}
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <h3 className="mb-4 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
+                      Personal Information
+                    </h3>
 
-                    <Field label="Full Name" error={fieldErrors.full_name}>
-                      <input
-                        type="text"
-                        name="full_name"
-                        value={formData.full_name}
-                        onChange={handleChange}
-                        disabled={saving}
-                        autoComplete="name"
-                        className={getInputClass(!!fieldErrors.full_name)}
-                      />
-                    </Field>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
-                    <Field label="Email" error={fieldErrors.email}>
-                      <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        disabled={saving}
-                        autoComplete="email"
-                        className={getInputClass(!!fieldErrors.email)}
-                      />
-                    </Field>
+                      <Field label="Full Name" error={fieldErrors.full_name}>
+                        <input
+                          type="text"
+                          name="full_name"
+                          value={formData.full_name}
+                          onChange={handleChange}
+                          disabled={saving}
+                          autoComplete="name"
+                          className={getInputClass(!!fieldErrors.full_name)}
+                        />
+                      </Field>
 
-                    <Field label="Phone" error={fieldErrors.phone_no}>
-                      <input
-                        type="tel"
-                        name="phone_no"
-                        value={formData.phone_no}
-                        onChange={handleChange}
-                        disabled={saving}
-                        autoComplete="tel"
-                        className={getInputClass(!!fieldErrors.phone_no)}
-                      />
-                    </Field>
+                      <Field label="Email" error={fieldErrors.email}>
+                        <input
+                          type="email"
+                          name="email"
+                          value={formData.email}
+                          onChange={handleChange}
+                          disabled={saving}
+                          autoComplete="email"
+                          className={getInputClass(!!fieldErrors.email)}
+                        />
+                      </Field>
 
-                    <Field label="Date of Birth">
-                      <input
-                        type="date"
-                        name="date_of_birth"
-                        value={formData.date_of_birth}
-                        onChange={handleChange}
-                        disabled={saving}
-                        className={getInputClass(false)}
-                      />
-                    </Field>
+                      <Field label="Phone" error={fieldErrors.phone_no}>
+                        <input
+                          type="tel"
+                          name="phone_no"
+                          value={formData.phone_no}
+                          onChange={handleChange}
+                          disabled={saving}
+                          autoComplete="tel"
+                          className={getInputClass(!!fieldErrors.phone_no)}
+                        />
+                      </Field>
 
-                    <Field label="Gender">
-                      <select
-                        name="gender"
-                        value={formData.gender}
-                        onChange={handleChange}
-                        disabled={saving}
-                        className={`${getInputClass(false)} cursor-pointer`}
+                      <Field label="Date of Birth">
+                        <input
+                          type="date"
+                          name="date_of_birth"
+                          value={formData.date_of_birth}
+                          onChange={handleChange}
+                          disabled={saving}
+                          className={getInputClass(false)}
+                        />
+                      </Field>
+
+                      <Field label="Gender">
+                        <select
+                          name="gender"
+                          value={formData.gender}
+                          onChange={handleChange}
+                          disabled={saving}
+                          className={`${getInputClass(false)} cursor-pointer`}
+                        >
+                          {GENDER_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+
+                      <Field label="Address" fullWidth>
+                        <textarea
+                          name="address"
+                          value={formData.address}
+                          onChange={handleChange}
+                          disabled={saving}
+                          rows={3}
+                          className={`${getInputClass(false)} resize-none`}
+                        />
+                      </Field>
+
+                    </div>
+                  </div>
+
+                  {/* PROFESSIONAL INFORMATION */}
+                  <div className="border-t border-[#F3F4F6] pt-6">
+                    <div className="mb-4">
+                      <h3 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
+                        Professional Information
+                      </h3>
+
+                      <p className="mt-1.5 text-[12px] leading-5 text-[#8A8A8A]">
+                        Introduce your professional background and highlight
+                        your expertise to potential employers.
+                      </p>
+                    </div>
+
+                    <div className="space-y-4">
+
+                      <Field
+                        label="Professional Headline"
+                        error={fieldErrors.professional_headline}
                       >
-                        {GENDER_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
+                        <input
+                          type="text"
+                          name="professional_headline"
+                          value={formData.professional_headline}
+                          onChange={handleChange}
+                          disabled={saving}
+                          maxLength={150}
+                          placeholder="e.g. Full Stack Developer | React & Django"
+                          className={getInputClass(
+                            !!fieldErrors.professional_headline
+                          )}
+                        />
 
-                    <Field label="Address" fullWidth>
-                      <textarea
-                        name="address"
-                        value={formData.address}
-                        onChange={handleChange}
-                        disabled={saving}
-                        rows={3}
-                        className={`${getInputClass(false)} resize-none`}
-                      />
-                    </Field>
+                        <p className="mt-1.5 text-right text-[11px] text-[#9CA3AF]">
+                          {formData.professional_headline.length}/150
+                        </p>
+                      </Field>
 
+                      <Field label="Professional Summary">
+                        <textarea
+                          name="professional_summary"
+                          value={formData.professional_summary}
+                          onChange={handleChange}
+                          disabled={saving}
+                          rows={5}
+                          maxLength={2000}
+                          placeholder="Write a brief introduction about your professional background, technical skills, experience, achievements, and career goals..."
+                          className={`${getInputClass(false)} resize-y`}
+                        />
+
+                        <p className="mt-1.5 text-right text-[11px] text-[#9CA3AF]">
+                          {formData.professional_summary.length}/2000
+                        </p>
+                      </Field>
+
+                    </div>
                   </div>
 
                   {/* ACTIONS */}
@@ -1084,7 +1185,7 @@ const InfoField = ({ label, value, fullWidth }) => (
       {label}
     </p>
 
-    <p className="mt-1.5 break-words text-[14px] font-medium text-[#121212]">
+    <p className="mt-1.5 whitespace-pre-wrap break-words text-[14px] font-medium leading-6 text-[#121212]">
       {value || "—"}
     </p>
   </div>
