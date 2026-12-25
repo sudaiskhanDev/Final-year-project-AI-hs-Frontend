@@ -6,6 +6,8 @@ import React, { useState } from "react";
 import Skills from "./Skills";
 import Qualifications from "./Qualifications";
 import Languages from "./Languages";
+import JobCategories from "./JobCategories";
+import JobSubcategories from "./JobSubcategories";
 
 const MasterData = () => {
   const [activeTab, setActiveTab] = useState("skills");
@@ -14,6 +16,8 @@ const MasterData = () => {
     { id: "skills", label: "Skills" },
     { id: "qualifications", label: "Qualifications" },
     { id: "languages", label: "Languages" },
+    { id: "job-categories", label: "Job Categories" },
+    { id: "job-subcategories", label: "Job Subcategories" },
   ];
 
   const renderSection = () => {
@@ -26,6 +30,12 @@ const MasterData = () => {
 
       case "languages":
         return <Languages />;
+
+      case "job-categories":
+        return <JobCategories />;
+
+      case "job-subcategories":
+        return <JobSubcategories />;
 
       default:
         return <Skills />;
