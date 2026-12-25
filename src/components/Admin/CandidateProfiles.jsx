@@ -13,6 +13,8 @@ const initialForm = {
   date_of_birth: "",
   gender: "",
   address: "",
+  professional_headline: "",
+  professional_summary: "",
 };
 
 // ============================================================
@@ -225,13 +227,10 @@ const CandidateProfiles = () => {
 
   const fetchCandidateUsers = async () => {
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/users/`,
-        {
-          headers: getHeaders(),
-          credentials: "include",
-        }
-      );
+      const response = await fetch(`${API_BASE_URL}/api/users/`, {
+        headers: getHeaders(),
+        credentials: "include",
+      });
 
       const result = await response.json();
 
@@ -334,6 +333,8 @@ const CandidateProfiles = () => {
         date_of_birth: data.date_of_birth || "",
         gender: data.gender || "",
         address: data.address || "",
+        professional_headline: data.professional_headline || "",
+        professional_summary: data.professional_summary || "",
       });
 
       setShowForm(true);
@@ -450,6 +451,8 @@ const CandidateProfiles = () => {
         date_of_birth: formData.date_of_birth || "",
         gender: formData.gender || "",
         address: formData.address || "",
+        professional_headline: formData.professional_headline || "",
+        professional_summary: formData.professional_summary || "",
       };
 
       if (!isEditing) {
@@ -565,7 +568,6 @@ const CandidateProfiles = () => {
 
       {/* HEADER */}
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-
         <div>
           <p className="mb-2 text-sm text-[#7D7B78]">
             Admin Workspace / Candidate Profiles
@@ -586,7 +588,6 @@ const CandidateProfiles = () => {
         >
           + Add Candidate Profile
         </button>
-
       </div>
 
       {/* MESSAGES */}
@@ -606,7 +607,6 @@ const CandidateProfiles = () => {
       <div className="overflow-hidden rounded-[28px] border border-white/80 bg-white/65 shadow-[0_20px_40px_rgba(0,0,0,0.05)] backdrop-blur-xl">
 
         <div className="flex items-center justify-between border-b border-[#1A1817]/5 p-6">
-
           <div>
             <h2 className="text-lg font-semibold">
               All Candidate Profiles
@@ -626,7 +626,6 @@ const CandidateProfiles = () => {
           >
             Refresh
           </button>
-
         </div>
 
         {loading ? (
@@ -638,9 +637,7 @@ const CandidateProfiles = () => {
             No candidate profiles found.
           </div>
         ) : (
-
           <div className="overflow-x-auto">
-
             <table className="w-full text-left">
 
               <thead className="bg-white/50">
@@ -648,6 +645,7 @@ const CandidateProfiles = () => {
                   <th className="px-6 py-4">Picture</th>
                   <th className="px-6 py-4">Candidate Name</th>
                   <th className="px-6 py-4">User ID</th>
+                  <th className="px-6 py-4">Professional Headline</th>
                   <th className="px-6 py-4">Date of Birth</th>
                   <th className="px-6 py-4">Gender</th>
                   <th className="px-6 py-4">Address</th>
@@ -658,7 +656,6 @@ const CandidateProfiles = () => {
 
               <tbody>
                 {profiles.map((profile) => (
-
                   <tr
                     key={profile.candidate_id}
                     className="border-t border-[#1A1817]/5 transition hover:bg-white/50"
@@ -667,7 +664,6 @@ const CandidateProfiles = () => {
                     {/* PROFILE PICTURE */}
                     <td className="px-6 py-4">
                       <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-[#EAEAE8] text-sm font-semibold text-[#281E1C]">
-
                         {profile.profile_picture ? (
                           <img
                             src={getImageUrl(profile.profile_picture)}
@@ -677,41 +673,53 @@ const CandidateProfiles = () => {
                         ) : (
                           getCandidateName(profile).charAt(0).toUpperCase()
                         )}
-
                       </div>
                     </td>
 
+                    {/* NAME */}
                     <td className="px-6 py-4 text-sm font-medium text-[#281E1C]">
                       {getCandidateName(profile)}
                     </td>
 
+                    {/* USER ID */}
                     <td className="px-6 py-4 text-sm">
                       {profile.user}
                     </td>
 
+                    {/* PROFESSIONAL HEADLINE */}
+                    <td className="max-w-[220px] px-6 py-4 text-sm text-[#7D7B78]">
+                      <span className="block truncate">
+                        {profile.professional_headline || "-"}
+                      </span>
+                    </td>
+
+                    {/* DOB */}
                     <td className="px-6 py-4 text-sm text-[#7D7B78]">
                       {profile.date_of_birth || "-"}
                     </td>
 
+                    {/* GENDER */}
                     <td className="px-6 py-4">
                       <span className="rounded-full bg-[#EAEAE8] px-3 py-1 text-xs font-medium capitalize text-[#281E1C]">
                         {profile.gender || "-"}
                       </span>
                     </td>
 
+                    {/* ADDRESS */}
                     <td className="max-w-[200px] truncate px-6 py-4 text-sm text-[#7D7B78]">
                       {profile.address || "-"}
                     </td>
 
+                    {/* CREATED AT */}
                     <td className="px-6 py-4 text-sm text-[#7D7B78]">
                       {profile.created_at
                         ? new Date(profile.created_at).toLocaleDateString()
                         : "-"}
                     </td>
 
+                    {/* ACTIONS */}
                     <td className="px-6 py-4">
                       <div className="flex justify-center gap-3">
-
                         <button
                           onClick={() => handleEdit(profile)}
                           className="rounded-full bg-[#EAEAE8] px-4 py-2 text-xs font-medium text-[#281E1C] transition hover:bg-[#DCDCD8]"
@@ -725,19 +733,16 @@ const CandidateProfiles = () => {
                         >
                           Delete
                         </button>
-
                       </div>
                     </td>
 
                   </tr>
-
                 ))}
               </tbody>
 
             </table>
           </div>
         )}
-
       </div>
 
       {/* ========================================================
@@ -745,14 +750,12 @@ const CandidateProfiles = () => {
       ======================================================== */}
 
       {showForm && (
-
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1817]/30 p-4 backdrop-blur-sm">
 
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[28px] border border-white bg-[#F7F7F5] p-7 shadow-[0_20px_40px_rgba(0,0,0,0.08)]">
 
             {/* MODAL HEADER */}
             <div className="mb-7 flex items-center justify-between">
-
               <div>
                 <h2 className="text-2xl font-semibold">
                   {editingProfile
@@ -772,15 +775,11 @@ const CandidateProfiles = () => {
               >
                 ✕
               </button>
-
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
 
-              {/* =================================================
-                  PROFILE PICTURE
-              ================================================= */}
-
+              {/* PROFILE PICTURE */}
               <div className="rounded-[20px] border border-[#E2E1DE] bg-white/70 p-5">
 
                 <label className="mb-4 block text-sm font-semibold">
@@ -858,14 +857,11 @@ const CandidateProfiles = () => {
                     )}
 
                   </div>
-
                 </div>
-
               </div>
 
               {/* SELECT CANDIDATE USER */}
               {!editingProfile && (
-
                 <div>
                   <label className="mb-2 block text-sm font-medium">
                     Select Candidate User
@@ -879,7 +875,6 @@ const CandidateProfiles = () => {
                     disabled={saving}
                     className="w-full rounded-2xl border border-[#E2E1DE] bg-white/80 px-4 py-3 text-sm outline-none focus:border-[#281E1C]"
                   >
-
                     <option value="">Select Candidate</option>
 
                     {candidateUsers
@@ -891,16 +886,12 @@ const CandidateProfiles = () => {
                           )
                       )
                       .map((user) => (
-
                         <option key={user.user_id} value={user.user_id}>
                           {user.full_name} ({user.email})
                         </option>
-
                       ))}
-
                   </select>
                 </div>
-
               )}
 
               {/* DATE OF BIRTH */}
@@ -956,6 +947,54 @@ const CandidateProfiles = () => {
                 />
               </div>
 
+              {/* PROFESSIONAL HEADLINE */}
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <label className="text-sm font-medium">
+                    Professional Headline
+                  </label>
+
+                  <span className="text-xs text-[#7D7B78]">
+                    {formData.professional_headline.length}/150
+                  </span>
+                </div>
+
+                <input
+                  type="text"
+                  name="professional_headline"
+                  value={formData.professional_headline}
+                  onChange={handleChange}
+                  maxLength={150}
+                  disabled={saving}
+                  placeholder="e.g. Full Stack Python Developer"
+                  className="w-full rounded-2xl border border-[#E2E1DE] bg-white/80 px-4 py-3 text-sm outline-none focus:border-[#281E1C]"
+                />
+              </div>
+
+              {/* PROFESSIONAL SUMMARY */}
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <label className="text-sm font-medium">
+                    Professional Summary
+                  </label>
+
+                  <span className="text-xs text-[#7D7B78]">
+                    {formData.professional_summary.length}/2000
+                  </span>
+                </div>
+
+                <textarea
+                  name="professional_summary"
+                  value={formData.professional_summary}
+                  onChange={handleChange}
+                  rows={5}
+                  maxLength={2000}
+                  disabled={saving}
+                  placeholder="Describe the candidate's professional background, expertise and career interests..."
+                  className="w-full resize-y rounded-2xl border border-[#E2E1DE] bg-white/80 px-4 py-3 text-sm outline-none focus:border-[#281E1C]"
+                />
+              </div>
+
               {/* ACTIONS */}
               <div className="flex gap-3 pt-4">
 
@@ -983,10 +1022,8 @@ const CandidateProfiles = () => {
               </div>
 
             </form>
-
           </div>
         </div>
-
       )}
 
       {/* ========================================================
@@ -994,7 +1031,6 @@ const CandidateProfiles = () => {
       ======================================================== */}
 
       {cropModalOpen && cropImage && (
-
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
 
           <div className="w-full max-w-xl overflow-hidden rounded-[24px] bg-white shadow-2xl">
@@ -1097,10 +1133,8 @@ const CandidateProfiles = () => {
               </button>
 
             </div>
-
           </div>
         </div>
-
       )}
 
     </div>
