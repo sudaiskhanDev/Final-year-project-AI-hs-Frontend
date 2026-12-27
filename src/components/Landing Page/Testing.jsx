@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from "react";
@@ -17,16 +16,12 @@ export default function Testing() {
     setResponseData(null);
 
     try {
-      // Get access token from browser localStorage
       const token = localStorage.getItem("accessToken");
 
       if (!token) {
-        throw new Error(
-          "Access token not found. Please login first."
-        );
+        throw new Error("Access token not found. Please login first.");
       }
 
-      // Call recommendation testing API
       const response = await fetch(
         `${API_BASE_URL}/api/recommendations/test-data/`,
         {
@@ -38,17 +33,19 @@ export default function Testing() {
         }
       );
 
-      const result = await response.json();
+      const result = await response.json().catch(() => null);
 
       if (!response.ok) {
         throw new Error(
-          result.message || `API request failed (${response.status})`
+          result?.message ||
+            result?.detail ||
+            `API request failed (${response.status})`
         );
       }
 
-      if (!result.success) {
+      if (!result?.success) {
         throw new Error(
-          result.message || "Unable to fetch recommendation data."
+          result?.message || "Unable to fetch recommendation data."
         );
       }
 
@@ -61,272 +58,682 @@ export default function Testing() {
     }
   };
 
+  const candidate = responseData?.candidate;
+  const jobs = responseData?.jobs || [];
+  const matchingResults = responseData?.matching_results || [];
+
+  const jobsMap = new Map(
+    jobs.map((job) => [String(job.job_id), job])
+  );
+
   return (
-    <section className="w-full bg-[#f5f5f3] px-6 py-16">
-      <div className="mx-auto max-w-6xl">
+    <section className="min-h-screen w-full bg-[#f5f5f3] px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
 
-        {/* Header */}
-        <div className="mb-8">
-          <p className="mb-2 text-sm font-medium uppercase tracking-widest text-gray-500">
-            Development Testing
-          </p>
+        {/* Page Header */}
+        <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">
+              JobNest / Recommendation Engine
+            </p>
 
-          <h2 className="text-3xl font-semibold tracking-tight text-gray-900">
-            Recommendation Data Testing
-          </h2>
+            <h1 className="text-3xl font-semibold tracking-tight text-[#202020] sm:text-4xl">
+              Job Matching Dashboard
+            </h1>
 
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-600">
-            Test the candidate and job data fetching functions
-            using your currently logged-in candidate account.
-          </p>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-500">
+              Candidate profile analysis and job matching results based on
+              structured data and semantic similarity.
+            </p>
+          </div>
+
+          <button
+            onClick={handleTestAPI}
+            disabled={loading}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#202020] px-7 py-3.5 text-sm font-medium text-white shadow-sm transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading ? (
+              <>
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                Fetching Results...
+              </>
+            ) : (
+              <>
+                <span>↻</span>
+                {responseData ? "Refresh Analysis" : "Run Matching Test"}
+              </>
+            )}
+          </button>
         </div>
 
-        {/* Test Button */}
-        <div className="mb-8 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
-          <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
-            <div>
-              <h3 className="text-lg font-semibold text-gray-900">
-                Fetch Recommendation Data
-              </h3>
+        {/* API Error */}
+        {error && (
+          <div className="mb-8 rounded-2xl border border-red-200 bg-red-50 p-5">
+            <p className="text-sm font-semibold text-red-700">
+              API Request Failed
+            </p>
 
-              <p className="mt-1 text-sm text-gray-500">
-                Calls GET /api/recommendations/test-data/
-              </p>
+            <p className="mt-2 text-sm text-red-600">{error}</p>
+          </div>
+        )}
+
+        {/* Initial State */}
+        {!responseData && !loading && !error && (
+          <div className="rounded-3xl border border-gray-200 bg-white px-6 py-20 text-center shadow-sm">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#f3f3f1] text-3xl">
+              ✦
             </div>
+
+            <h2 className="mt-5 text-xl font-semibold text-[#202020]">
+              Ready to Analyze Jobs
+            </h2>
+
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
+              Run the recommendation API to fetch your candidate profile,
+              available jobs, and matching analysis.
+            </p>
 
             <button
               onClick={handleTestAPI}
-              disabled={loading}
-              className="rounded-full bg-[#202020] px-7 py-3 text-sm font-medium text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-6 rounded-full bg-[#202020] px-7 py-3 text-sm font-medium text-white transition hover:bg-black"
             >
-              {loading ? "Fetching Data..." : "Run API Test"}
+              Start Analysis
             </button>
           </div>
-        </div>
+        )}
 
-        {/* Error */}
-        {error && (
-          <div className="mb-8 rounded-2xl border border-red-200 bg-red-50 p-5">
-            <h3 className="font-semibold text-red-700">
-              API Error
-            </h3>
-            <p className="mt-2 text-sm text-red-600">
-              {error}
+        {/* Loading State */}
+        {loading && !responseData && (
+          <div className="rounded-3xl border border-gray-200 bg-white px-6 py-20 text-center shadow-sm">
+            <div className="mx-auto h-9 w-9 animate-spin rounded-full border-[3px] border-gray-200 border-t-[#202020]" />
+
+            <p className="mt-5 text-sm font-medium text-gray-700">
+              Analyzing candidate and job data...
+            </p>
+
+            <p className="mt-2 text-xs text-gray-400">
+              Please wait while the recommendation API processes the data.
             </p>
           </div>
         )}
 
-        {/* Response */}
+        {/* API Response UI */}
         {responseData && (
           <div className="space-y-8">
 
-            {/* Summary */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {/* Overview Cards */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <SummaryCard
-                title="Candidate ID"
-                value={responseData.candidate?.candidate_id ?? "-"}
+                label="Candidate ID"
+                value={candidate?.candidate_id ?? "-"}
+                subtitle="Current candidate"
+                icon="◎"
               />
 
               <SummaryCard
-                title="Total Skills"
-                value={responseData.candidate?.skills?.length ?? 0}
+                label="Available Jobs"
+                value={responseData.total_jobs ?? jobs.length}
+                subtitle="Eligible jobs in database"
+                icon="▤"
               />
 
               <SummaryCard
-                title="Total Jobs"
-                value={responseData.total_jobs ?? 0}
+                label="Jobs Analyzed"
+                value={
+                  responseData.total_matches_calculated ??
+                  matchingResults.length
+                }
+                subtitle="Matching calculations completed"
+                icon="⌘"
+              />
+
+              <SummaryCard
+                label="Candidate Skills"
+                value={candidate?.skills?.length ?? 0}
+                subtitle="Skills available for matching"
+                icon="✧"
               />
             </div>
 
-            {/* Candidate Data */}
-            <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
-              <h3 className="mb-5 text-xl font-semibold text-gray-900">
-                Candidate Matching Data
-              </h3>
+            {/* Candidate Profile */}
+            <section className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
+              <SectionHeader
+                eyebrow="Candidate Information"
+                title="Candidate Profile"
+                description="The information used by the recommendation engine."
+                right={
+                  <span className="rounded-full bg-[#f3f3f1] px-4 py-2 text-xs font-medium text-gray-600">
+                    ID: {candidate?.candidate_id ?? "-"}
+                  </span>
+                }
+              />
 
-              <div className="space-y-5">
+              <div className="space-y-6 p-6 sm:p-8">
 
-                <DataField
-                  label="Professional Headline"
-                  value={responseData.candidate?.headline}
-                />
-
-                <DataField
-                  label="Professional Summary"
-                  value={responseData.candidate?.summary}
-                />
-
-                {/* Candidate Skills */}
+                {/* Headline */}
                 <div>
-                  <h4 className="mb-3 text-sm font-semibold text-gray-700">
-                    Candidate Skills
-                  </h4>
+                  <FieldLabel>Professional Headline</FieldLabel>
 
-                  <DataList
-                    items={responseData.candidate?.skills}
-                    emptyMessage="No skills found."
+                  <p className="rounded-2xl bg-[#f7f7f5] px-5 py-4 text-sm font-medium text-gray-800">
+                    {candidate?.headline || "Not provided"}
+                  </p>
+                </div>
+
+                {/* Summary */}
+                <div>
+                  <FieldLabel>Professional Summary</FieldLabel>
+
+                  <p className="rounded-2xl bg-[#f7f7f5] px-5 py-4 text-sm leading-7 text-gray-600">
+                    {candidate?.summary || "Not provided"}
+                  </p>
+                </div>
+
+                {/* Skills */}
+                <div>
+                  <div className="mb-3 flex items-center justify-between">
+                    <FieldLabel>Candidate Skills</FieldLabel>
+
+                    <span className="text-xs text-gray-400">
+                      {candidate?.skills?.length || 0} Skills
+                    </span>
+                  </div>
+
+                  <DataChips
+                    items={candidate?.skills}
+                    emptyMessage="No candidate skills found."
                   />
                 </div>
 
-                {/* Candidate Qualifications */}
+                {/* Qualifications */}
                 <div>
-                  <h4 className="mb-3 text-sm font-semibold text-gray-700">
-                    Candidate Qualifications
-                  </h4>
+                  <div className="mb-3 flex items-center justify-between">
+                    <FieldLabel>Candidate Qualifications</FieldLabel>
 
-                  <DataList
-                    items={responseData.candidate?.qualifications}
+                    <span className="text-xs text-gray-400">
+                      {candidate?.qualifications?.length || 0} Qualifications
+                    </span>
+                  </div>
+
+                  <DataChips
+                    items={candidate?.qualifications}
                     emptyMessage="No qualifications found."
                   />
                 </div>
-
               </div>
-            </div>
+            </section>
 
-            {/* Jobs Data */}
-            <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
-              <div className="mb-6 flex items-center justify-between">
-                <h3 className="text-xl font-semibold text-gray-900">
-                  Available Jobs Data
-                </h3>
+            {/* Matching Results */}
+            <section>
+              <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                <div>
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
+                    Recommendation Results
+                  </p>
 
-                <span className="rounded-full bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700">
-                  {responseData.total_jobs} Jobs
+                  <h2 className="text-2xl font-semibold tracking-tight text-[#202020]">
+                    Job Matching Analysis
+                  </h2>
+
+                  <p className="mt-2 text-sm text-gray-500">
+                    Structured and semantic matching for each available job.
+                  </p>
+                </div>
+
+                <span className="w-fit rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-gray-600">
+                  {matchingResults.length} Results
                 </span>
               </div>
 
-              {responseData.jobs?.length > 0 ? (
-                <div className="space-y-5">
+              {matchingResults.length > 0 ? (
+                <div className="space-y-6">
+                  {matchingResults.map((match, index) => {
+                    const job =
+                      jobsMap.get(String(match.job_id)) || {};
 
-                  {responseData.jobs.map((job) => (
+                    return (
+                      <JobMatchCard
+                        key={match.job_id ?? index}
+                        match={match}
+                        job={job}
+                        index={index}
+                      />
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-3xl border border-gray-200 bg-white p-10 text-center">
+                  <p className="text-sm text-gray-500">
+                    No matching results are available in the API response.
+                  </p>
+                </div>
+              )}
+            </section>
+
+            {/* Available Jobs */}
+            <section className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+              <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div>
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
+                    Database Records
+                  </p>
+
+                  <h2 className="text-xl font-semibold text-[#202020]">
+                    Available Jobs
+                  </h2>
+                </div>
+
+                <span className="rounded-full bg-[#f3f3f1] px-4 py-2 text-xs font-medium text-gray-600">
+                  {jobs.length} Jobs
+                </span>
+              </div>
+
+              {jobs.length > 0 ? (
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  {jobs.map((job) => (
                     <div
                       key={job.job_id}
-                      className="rounded-2xl border border-gray-200 p-5"
+                      className="rounded-2xl border border-gray-200 p-5 transition hover:border-gray-300"
                     >
-                      <div className="mb-4">
-                        <p className="text-xs font-medium text-gray-400">
-                          JOB ID: {job.job_id}
-                        </p>
+                      <div className="mb-3 flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-xs text-gray-400">
+                            JOB #{job.job_id}
+                          </p>
 
-                        <h4 className="mt-1 text-lg font-semibold text-gray-900">
-                          {job.job_title}
-                        </h4>
+                          <h3 className="mt-1 font-semibold text-gray-800">
+                            {job.job_title}
+                          </h3>
+                        </div>
+
+                        <span className="rounded-full bg-[#f3f3f1] px-3 py-1 text-[11px] font-medium text-gray-500">
+                          Available
+                        </span>
                       </div>
 
-                      <div className="mb-5">
-                        <h5 className="mb-2 text-sm font-semibold text-gray-700">
-                          Job Description
-                        </h5>
+                      <p className="line-clamp-3 text-sm leading-6 text-gray-500">
+                        {job.job_description || "No description available."}
+                      </p>
 
-                        <p className="whitespace-pre-wrap text-sm leading-6 text-gray-600">
-                          {job.job_description || "No description available."}
-                        </p>
-                      </div>
+                      <div className="mt-5">
+                        <FieldLabel>Required Skills</FieldLabel>
 
-                      <div className="mb-4">
-                        <h5 className="mb-3 text-sm font-semibold text-gray-700">
-                          Required Skills
-                        </h5>
-
-                        <DataList
+                        <DataChips
                           items={job.skills}
                           emptyMessage="No required skills."
+                          compact
                         />
                       </div>
 
-                      <div>
-                        <h5 className="mb-3 text-sm font-semibold text-gray-700">
-                          Required Qualifications
-                        </h5>
+                      <div className="mt-4">
+                        <FieldLabel>Required Qualifications</FieldLabel>
 
-                        <DataList
+                        <DataChips
                           items={job.qualifications}
                           emptyMessage="No required qualifications."
+                          compact
                         />
                       </div>
                     </div>
                   ))}
-
                 </div>
               ) : (
-                <p className="rounded-xl bg-gray-50 p-5 text-sm text-gray-500">
+                <p className="text-sm text-gray-500">
                   No eligible jobs found in the database.
                 </p>
               )}
-            </div>
+            </section>
 
-            {/* Raw JSON */}
-            <div className="rounded-3xl border border-gray-200 bg-[#202020] p-6 shadow-sm">
-              <h3 className="mb-4 text-lg font-semibold text-white">
-                Complete API Response
-              </h3>
+            {/* Raw API Response */}
+            <details className="overflow-hidden rounded-3xl border border-gray-800 bg-[#202020] shadow-sm">
+              <summary className="cursor-pointer px-6 py-5 text-sm font-medium text-white">
+                View Complete Raw API Response
+                <span className="ml-2 text-xs font-normal text-gray-400">
+                  JSON
+                </span>
+              </summary>
 
-              <pre className="max-h-[500px] overflow-auto whitespace-pre-wrap break-words text-xs leading-6 text-gray-300">
-                {JSON.stringify(responseData, null, 2)}
-              </pre>
-            </div>
+              <div className="border-t border-white/10 p-6">
+                <pre className="max-h-[500px] overflow-auto whitespace-pre-wrap break-words text-xs leading-6 text-gray-300">
+                  {JSON.stringify(responseData, null, 2)}
+                </pre>
+              </div>
+            </details>
 
           </div>
         )}
-
       </div>
     </section>
   );
 }
 
+/* ----------------------------------
+   Summary Card
+---------------------------------- */
 
-// Summary Card
-function SummaryCard({ title, value }) {
+function SummaryCard({ label, value, subtitle, icon }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-      <p className="text-sm text-gray-500">{title}</p>
-      <p className="mt-2 text-2xl font-semibold text-gray-900">
+    <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-medium text-gray-500">{label}</p>
+
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f3f3f1] text-lg text-gray-600">
+          {icon}
+        </span>
+      </div>
+
+      <p className="mt-5 text-3xl font-semibold tracking-tight text-[#202020]">
         {value}
       </p>
+
+      <p className="mt-1 text-xs text-gray-400">{subtitle}</p>
     </div>
   );
 }
 
+/* ----------------------------------
+   Section Header
+---------------------------------- */
 
-// Data Field
-function DataField({ label, value }) {
+function SectionHeader({ eyebrow, title, description, right }) {
   return (
-    <div>
-      <h4 className="mb-2 text-sm font-semibold text-gray-700">
-        {label}
-      </h4>
+    <div className="flex flex-col justify-between gap-4 border-b border-gray-100 px-6 py-6 sm:flex-row sm:items-center sm:px-8">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">
+          {eyebrow}
+        </p>
 
-      <p className="whitespace-pre-wrap rounded-xl bg-gray-50 p-4 text-sm leading-6 text-gray-600">
-        {value || "Not provided"}
-      </p>
+        <h2 className="mt-2 text-xl font-semibold text-[#202020]">
+          {title}
+        </h2>
+
+        {description && (
+          <p className="mt-1 text-sm text-gray-500">{description}</p>
+        )}
+      </div>
+
+      {right}
     </div>
   );
 }
 
+/* ----------------------------------
+   Job Match Card
+---------------------------------- */
 
-// Skills and Qualifications List
-function DataList({ items, emptyMessage }) {
+function JobMatchCard({ match, job, index }) {
+  const structured = match.structured_matching || {};
+  const semantic = match.semantic_matching || {};
+
+  const skills = structured.skills || {};
+  const qualifications = structured.qualifications || {};
+
+  const jobTitle = match.job_title || job.job_title || "Untitled Job";
+
+  return (
+    <article className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
+
+      {/* Job Header */}
+      <div className="flex flex-col justify-between gap-4 border-b border-gray-100 p-6 sm:flex-row sm:items-center sm:p-7">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wider text-gray-400">
+            Job Match #{index + 1} · Job ID: {match.job_id}
+          </p>
+
+          <h3 className="mt-2 text-xl font-semibold tracking-tight text-[#202020]">
+            {jobTitle}
+          </h3>
+
+          <p className="mt-1 text-sm text-gray-500">
+            {job.job_description
+              ? `${job.job_description.slice(0, 150)}${
+                  job.job_description.length > 150 ? "..." : ""
+                }`
+              : "Job description not available."}
+          </p>
+        </div>
+
+        <span className="w-fit rounded-full border border-gray-200 bg-[#f7f7f5] px-4 py-2 text-xs font-medium text-gray-600">
+          Analysis Completed
+        </span>
+      </div>
+
+      <div className="space-y-8 p-6 sm:p-7">
+
+        {/* Structured Matching */}
+        <div>
+          <div className="mb-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">
+              Method 01
+            </p>
+
+            <h4 className="mt-1 text-lg font-semibold text-[#202020]">
+              Structured Matching
+            </h4>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Exact matching based on candidate and job database IDs.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <StructuredMetric
+              title="Required Skills"
+              data={skills}
+            />
+
+            <StructuredMetric
+              title="Required Qualifications"
+              data={qualifications}
+            />
+          </div>
+        </div>
+
+        {/* Semantic Matching */}
+        <div>
+          <div className="mb-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">
+              Method 02
+            </p>
+
+            <h4 className="mt-1 text-lg font-semibold text-[#202020]">
+              Semantic Matching
+            </h4>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Text similarity calculated using the Sentence Transformer model.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <SemanticMetric
+              title="Professional Headline"
+              description="Candidate headline vs. job title and description"
+              value={semantic.headline_similarity}
+            />
+
+            <SemanticMetric
+              title="Professional Summary"
+              description="Candidate summary vs. job description"
+              value={semantic.summary_similarity}
+            />
+          </div>
+        </div>
+
+      </div>
+    </article>
+  );
+}
+
+/* ----------------------------------
+   Structured Metric
+---------------------------------- */
+
+function StructuredMetric({ title, data }) {
+  const score = data?.score;
+  const hasScore = score !== null && score !== undefined;
+  const percentage = hasScore ? Number(score) : 0;
+
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-[#fafaf9] p-5">
+      <div className="flex items-start justify-between gap-3">
+        <h5 className="text-sm font-semibold text-gray-700">{title}</h5>
+
+        <span className="text-xl font-semibold tabular-nums text-[#202020]">
+          {hasScore ? `${percentage.toFixed(2)}%` : "N/A"}
+        </span>
+      </div>
+
+      {hasScore && (
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-gray-200">
+          <div
+            className="h-full rounded-full bg-[#303030] transition-all"
+            style={{
+              width: `${Math.min(100, Math.max(0, percentage))}%`,
+            }}
+          />
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-wrap gap-3 text-xs text-gray-500">
+        <span>
+          Matched:{" "}
+          <strong className="font-semibold text-gray-800">
+            {data?.matched_count ?? data?.matched?.length ?? 0}
+          </strong>
+        </span>
+
+        <span>
+          Required:{" "}
+          <strong className="font-semibold text-gray-800">
+            {data?.required_count ??
+              (data?.matched?.length || 0) + (data?.missing?.length || 0)}
+          </strong>
+        </span>
+      </div>
+
+      <div className="mt-5 border-t border-gray-200 pt-4">
+        <p className="mb-2 text-xs font-semibold text-gray-600">
+          Matched Items
+        </p>
+
+        <DataChips
+          items={data?.matched}
+          emptyMessage="No matched items."
+          compact
+        />
+      </div>
+
+      <div className="mt-4">
+        <p className="mb-2 text-xs font-semibold text-gray-600">
+          Missing Items
+        </p>
+
+        <DataChips
+          items={data?.missing}
+          emptyMessage="No missing items."
+          compact
+          muted
+        />
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------------
+   Semantic Metric
+---------------------------------- */
+
+function SemanticMetric({ title, description, value }) {
+  const validValue =
+    value !== null &&
+    value !== undefined &&
+    Number.isFinite(Number(value));
+
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-[#fafaf9] p-5">
+      <p className="text-sm font-semibold text-gray-700">{title}</p>
+
+      <p className="mt-1 text-xs leading-5 text-gray-400">
+        {description}
+      </p>
+
+      <div className="mt-5">
+        <p className="text-3xl font-semibold tracking-tight tabular-nums text-[#202020]">
+          {validValue ? Number(value).toFixed(4) : "N/A"}
+        </p>
+
+        <p className="mt-1 text-xs text-gray-400">
+          Raw cosine similarity
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------------
+   Field Label
+---------------------------------- */
+
+function FieldLabel({ children }) {
+  return (
+    <h4 className="mb-2 text-sm font-semibold text-gray-700">
+      {children}
+    </h4>
+  );
+}
+
+/* ----------------------------------
+   Data Chips
+---------------------------------- */
+
+function DataChips({
+  items,
+  emptyMessage,
+  compact = false,
+  muted = false,
+}) {
   if (!items || items.length === 0) {
     return (
-      <p className="text-sm text-gray-400">
-        {emptyMessage}
-      </p>
+      <p className="text-xs text-gray-400">{emptyMessage}</p>
     );
   }
 
   return (
     <div className="flex flex-wrap gap-2">
-      {items.map((item) => (
-        <span
-          key={item.id}
-          className="rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-700"
-        >
-          {item.name}
-          <span className="ml-2 text-xs text-gray-400">
-            ID: {item.id}
+      {items.map((item, index) => {
+        const itemName =
+          typeof item === "string"
+            ? item
+            : item?.name ||
+              item?.skill_name ||
+              item?.qualification_name ||
+              item?.title ||
+              "Unknown";
+
+        const itemId =
+          typeof item === "object" ? item?.id : null;
+
+        return (
+          <span
+            key={`${itemId ?? itemName}-${index}`}
+            className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs ${
+              compact ? "py-1.5" : ""
+            } ${
+              muted
+                ? "border-gray-200 bg-gray-100 text-gray-500"
+                : "border-gray-200 bg-white text-gray-700"
+            }`}
+          >
+            {itemName}
+
+            {itemId !== null && itemId !== undefined && (
+              <span className="text-[10px] text-gray-400">
+                #{itemId}
+              </span>
+            )}
           </span>
-        </span>
-      ))}
+        );
+      })}
     </div>
   );
 }
