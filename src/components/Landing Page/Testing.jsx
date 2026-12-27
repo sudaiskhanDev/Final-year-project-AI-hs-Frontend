@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from "react";
@@ -61,6 +62,15 @@ export default function Testing() {
   const candidate = responseData?.candidate;
   const jobs = responseData?.jobs || [];
   const matchingResults = responseData?.matching_results || [];
+  const recommendedJobs = responseData?.recommended_jobs || [];
+
+  const minimumMatchScore = responseData?.minimum_match_score;
+
+  const minimumScoreLabel =
+    minimumMatchScore !== null &&
+    minimumMatchScore !== undefined
+      ? `${minimumMatchScore}%`
+      : "Not provided";
 
   const jobsMap = new Map(
     jobs.map((job) => [String(job.job_id), job])
@@ -82,8 +92,8 @@ export default function Testing() {
             </h1>
 
             <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-500">
-              Candidate profile analysis and job matching results based on
-              structured data and semantic similarity.
+              Candidate profile analysis, hybrid job matching, and
+              personalized job recommendations.
             </p>
           </div>
 
@@ -112,7 +122,6 @@ export default function Testing() {
             <p className="text-sm font-semibold text-red-700">
               API Request Failed
             </p>
-
             <p className="mt-2 text-sm text-red-600">{error}</p>
           </div>
         )}
@@ -130,7 +139,7 @@ export default function Testing() {
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
               Run the recommendation API to fetch your candidate profile,
-              available jobs, and matching analysis.
+              available jobs, and personalized matching results.
             </p>
 
             <button
@@ -162,7 +171,7 @@ export default function Testing() {
           <div className="space-y-8">
 
             {/* Overview Cards */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
               <SummaryCard
                 label="Candidate ID"
                 value={candidate?.candidate_id ?? "-"}
@@ -188,6 +197,16 @@ export default function Testing() {
               />
 
               <SummaryCard
+                label="Recommended Jobs"
+                value={
+                  responseData.total_recommended_jobs ??
+                  recommendedJobs.length
+                }
+                subtitle={`${minimumScoreLabel} minimum match`}
+                icon="✦"
+              />
+
+              <SummaryCard
                 label="Candidate Skills"
                 value={candidate?.skills?.length ?? 0}
                 subtitle="Skills available for matching"
@@ -209,30 +228,23 @@ export default function Testing() {
               />
 
               <div className="space-y-6 p-6 sm:p-8">
-
-                {/* Headline */}
                 <div>
                   <FieldLabel>Professional Headline</FieldLabel>
-
                   <p className="rounded-2xl bg-[#f7f7f5] px-5 py-4 text-sm font-medium text-gray-800">
                     {candidate?.headline || "Not provided"}
                   </p>
                 </div>
 
-                {/* Summary */}
                 <div>
                   <FieldLabel>Professional Summary</FieldLabel>
-
                   <p className="rounded-2xl bg-[#f7f7f5] px-5 py-4 text-sm leading-7 text-gray-600">
                     {candidate?.summary || "Not provided"}
                   </p>
                 </div>
 
-                {/* Skills */}
                 <div>
                   <div className="mb-3 flex items-center justify-between">
                     <FieldLabel>Candidate Skills</FieldLabel>
-
                     <span className="text-xs text-gray-400">
                       {candidate?.skills?.length || 0} Skills
                     </span>
@@ -244,11 +256,9 @@ export default function Testing() {
                   />
                 </div>
 
-                {/* Qualifications */}
                 <div>
                   <div className="mb-3 flex items-center justify-between">
                     <FieldLabel>Candidate Qualifications</FieldLabel>
-
                     <span className="text-xs text-gray-400">
                       {candidate?.qualifications?.length || 0} Qualifications
                     </span>
@@ -262,20 +272,83 @@ export default function Testing() {
               </div>
             </section>
 
+            {/* Recommended Jobs */}
+            <section>
+              <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                <div>
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
+                    Personalized Recommendations
+                  </p>
+
+                  <h2 className="text-2xl font-semibold tracking-tight text-[#202020]">
+                    Recommended Jobs
+                  </h2>
+
+                  <p className="mt-2 text-sm text-gray-500">
+                    Jobs ranked by final hybrid matching score.
+                    {minimumMatchScore !== null &&
+                    minimumMatchScore !== undefined
+                      ? ` Only jobs with at least ${minimumMatchScore}% match are included.`
+                      : " Jobs returned by the backend recommendation filter are displayed."}
+                  </p>
+                </div>
+
+                <span className="w-fit rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-gray-600">
+                  {recommendedJobs.length} Recommended
+                </span>
+              </div>
+
+              {recommendedJobs.length > 0 ? (
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  {recommendedJobs.map((match, index) => {
+                    const job =
+                      jobsMap.get(String(match.job_id)) || {};
+
+                    return (
+                      <RecommendedJobCard
+                        key={match.job_id ?? index}
+                        match={match}
+                        job={job}
+                        index={index}
+                        minimumMatchScore={minimumMatchScore}
+                      />
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-3xl border border-gray-200 bg-white p-10 text-center shadow-sm">
+                  <div className="text-3xl">◎</div>
+
+                  <h3 className="mt-4 font-semibold text-gray-800">
+                    No Recommended Jobs Found
+                  </h3>
+
+                  <p className="mt-2 text-sm text-gray-500">
+                    No available job currently meets the minimum
+                    {minimumMatchScore !== null &&
+                    minimumMatchScore !== undefined
+                      ? ` ${minimumMatchScore}% `
+                      : " "}matching threshold.
+                    Consider improving your profile skills and summary.
+                  </p>
+                </div>
+              )}
+            </section>
+
             {/* Matching Results */}
             <section>
               <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
                   <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
-                    Recommendation Results
+                    Recommendation Analysis
                   </p>
 
                   <h2 className="text-2xl font-semibold tracking-tight text-[#202020]">
-                    Job Matching Analysis
+                    All Job Matching Results
                   </h2>
 
                   <p className="mt-2 text-sm text-gray-500">
-                    Structured and semantic matching for each available job.
+                    Structured and semantic matching calculations for every eligible job.
                   </p>
                 </div>
 
@@ -356,7 +429,6 @@ export default function Testing() {
 
                       <div className="mt-5">
                         <FieldLabel>Required Skills</FieldLabel>
-
                         <DataChips
                           items={job.skills}
                           emptyMessage="No required skills."
@@ -366,7 +438,6 @@ export default function Testing() {
 
                       <div className="mt-4">
                         <FieldLabel>Required Qualifications</FieldLabel>
-
                         <DataChips
                           items={job.qualifications}
                           emptyMessage="No required qualifications."
@@ -398,7 +469,6 @@ export default function Testing() {
                 </pre>
               </div>
             </details>
-
           </div>
         )}
       </div>
@@ -457,6 +527,89 @@ function SectionHeader({ eyebrow, title, description, right }) {
 }
 
 /* ----------------------------------
+   Recommended Job Card
+---------------------------------- */
+
+function RecommendedJobCard({
+  match,
+  job,
+  index,
+  minimumMatchScore,
+}) {
+  const score = Number(match.final_match_score);
+  const validScore = Number.isFinite(score);
+
+  return (
+    <article className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm transition hover:border-gray-300">
+      <div className="p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider text-gray-400">
+              Recommendation #{index + 1} · Job ID: {match.job_id}
+            </p>
+
+            <h3 className="mt-2 text-lg font-semibold text-[#202020]">
+              {match.job_title || job.job_title || "Untitled Job"}
+            </h3>
+          </div>
+
+          <span className="rounded-full border border-gray-200 bg-[#f7f7f5] px-3 py-1.5 text-xs font-medium text-gray-600">
+            Recommended
+          </span>
+        </div>
+
+        <p className="mt-3 line-clamp-3 text-sm leading-6 text-gray-500">
+          {job.job_description || "Job description not available."}
+        </p>
+
+        <div className="mt-6 flex items-end justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+              Final Match Score
+            </p>
+
+            <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-[#202020]">
+              {validScore ? `${score.toFixed(2)}%` : "N/A"}
+            </p>
+          </div>
+
+          <span className="text-xs text-gray-400">
+            Minimum:{" "}
+            {minimumMatchScore !== null &&
+            minimumMatchScore !== undefined
+              ? `${minimumMatchScore}%`
+              : "Not provided"}
+          </span>
+        </div>
+
+        {validScore && (
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-gray-200">
+            <div
+              className="h-full rounded-full bg-[#303030] transition-all"
+              style={{
+                width: `${Math.min(100, Math.max(0, score))}%`,
+              }}
+            />
+          </div>
+        )}
+
+        <div className="mt-5 border-t border-gray-100 pt-4">
+          <p className="mb-2 text-xs font-semibold text-gray-600">
+            Required Skills
+          </p>
+
+          <DataChips
+            items={job.skills}
+            emptyMessage="No required skills."
+            compact
+          />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/* ----------------------------------
    Job Match Card
 ---------------------------------- */
 
@@ -469,10 +622,21 @@ function JobMatchCard({ match, job, index }) {
 
   const jobTitle = match.job_title || job.job_title || "Untitled Job";
 
+  const hasFinalScore =
+    match.final_match_score !== null &&
+    match.final_match_score !== undefined &&
+    Number.isFinite(Number(match.final_match_score));
+
+  const finalScore = hasFinalScore
+    ? Number(match.final_match_score)
+    : null;
+
+  const finalScoreWidth = hasFinalScore
+    ? Math.min(100, Math.max(0, finalScore))
+    : 0;
+
   return (
     <article className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
-
-      {/* Job Header */}
       <div className="flex flex-col justify-between gap-4 border-b border-gray-100 p-6 sm:flex-row sm:items-center sm:p-7">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-gray-400">
@@ -497,8 +661,46 @@ function JobMatchCard({ match, job, index }) {
         </span>
       </div>
 
-      <div className="space-y-8 p-6 sm:p-7">
+      {/* Final Weighted Score */}
+      <div className="border-b border-gray-100 bg-[#fafaf9] px-6 py-5 sm:px-7">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">
+              Final Weighted Match Score
+            </p>
 
+            <p className="mt-1 text-sm text-gray-600">
+              Skills 40% · Qualifications 20% · Headline 15% · Summary 25%
+            </p>
+          </div>
+
+          <div className="sm:text-right">
+            <p className="text-3xl font-semibold tracking-tight tabular-nums text-[#202020]">
+              {hasFinalScore ? `${finalScore.toFixed(2)}%` : "N/A"}
+            </p>
+
+            <p className="mt-1 text-xs text-gray-400">
+              Calculated by backend
+            </p>
+          </div>
+        </div>
+
+        {hasFinalScore && (
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-gray-200">
+            <div
+              className="h-full rounded-full bg-[#303030] transition-all"
+              style={{ width: `${finalScoreWidth}%` }}
+            />
+          </div>
+        )}
+
+        <p className="mt-3 text-xs leading-5 text-gray-400">
+          Provisional score: semantic cosine similarities are normalized
+          for this test and are not yet calibrated relevance percentages.
+        </p>
+      </div>
+
+      <div className="space-y-8 p-6 sm:p-7">
         {/* Structured Matching */}
         <div>
           <div className="mb-5">
@@ -516,10 +718,7 @@ function JobMatchCard({ match, job, index }) {
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <StructuredMetric
-              title="Required Skills"
-              data={skills}
-            />
+            <StructuredMetric title="Required Skills" data={skills} />
 
             <StructuredMetric
               title="Required Qualifications"
@@ -558,7 +757,6 @@ function JobMatchCard({ match, job, index }) {
             />
           </div>
         </div>
-
       </div>
     </article>
   );
