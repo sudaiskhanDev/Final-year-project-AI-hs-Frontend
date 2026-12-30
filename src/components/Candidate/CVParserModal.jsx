@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useState } from "react";
@@ -38,6 +37,182 @@ function formatValue(value) {
   }
 
   return String(value);
+}
+
+// Extract readable values from parser objects.
+// Supports strings and objects containing content, text, value, or name.
+
+function getTextValue(value) {
+  if (
+    value === null ||
+    value === undefined ||
+    value === ""
+  ) {
+    return null;
+  }
+
+  if (
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  ) {
+    return String(value);
+  }
+
+  if (Array.isArray(value)) {
+    return value.length
+      ? value.map(getTextValue).filter(Boolean).join(", ")
+      : null;
+  }
+
+  if (typeof value === "object") {
+    const possibleValue =
+      value.content ??
+      value.text ??
+      value.value ??
+      value.name ??
+      value.label;
+
+    if (possibleValue !== undefined && possibleValue !== null) {
+      return getTextValue(possibleValue);
+    }
+  }
+
+  return null;
+}
+
+function getFirstValue(source, keys) {
+  if (!source || typeof source !== "object") {
+    return null;
+  }
+
+  for (const key of keys) {
+    const value = source[key];
+
+    if (
+      value !== null &&
+      value !== undefined &&
+      value !== ""
+    ) {
+      return value;
+    }
+  }
+
+  return null;
+}
+
+function getFirstText(source, keys) {
+  for (const key of keys) {
+    const value = getTextValue(source?.[key]);
+
+    if (value) {
+      return value;
+    }
+  }
+
+  return null;
+}
+
+function getArrayValue(source, keys) {
+  for (const key of keys) {
+    const value = source?.[key];
+
+    if (Array.isArray(value)) {
+      return value;
+    }
+
+    if (
+      value &&
+      typeof value === "object" &&
+      Array.isArray(value.content)
+    ) {
+      return value.content;
+    }
+
+    if (
+      value &&
+      typeof value === "object" &&
+      Array.isArray(value.items)
+    ) {
+      return value.items;
+    }
+  }
+
+  return [];
+}
+
+function formatLocation(value) {
+  if (!value) {
+    return "Not extracted";
+  }
+
+  if (typeof value !== "object") {
+    return getTextValue(value) || "Not extracted";
+  }
+
+  const directValue = getTextValue(
+    value.content ??
+    value.text ??
+    value.value
+  );
+
+  if (directValue) {
+    return directValue;
+  }
+
+  const parts = [
+    getTextValue(value.address),
+    getTextValue(value.city),
+    getTextValue(value.state),
+    getTextValue(value.province),
+    getTextValue(value.region),
+    getTextValue(value.country),
+  ].filter(Boolean);
+
+  return parts.length
+    ? parts.join(", ")
+    : "Not extracted";
+}
+
+function getDisplayItems(value) {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => {
+        if (typeof item === "object" && item !== null) {
+          return (
+            getTextValue(item.text) ||
+            getTextValue(item.description) ||
+            getTextValue(item.name) ||
+            getTextValue(item.value) ||
+            getTextValue(item.content) ||
+            ""
+          );
+        }
+
+        return String(item ?? "");
+      })
+      .filter(Boolean);
+  }
+
+  if (
+    value &&
+    typeof value === "object" &&
+    Array.isArray(value.content)
+  ) {
+    return getDisplayItems(value.content);
+  }
+
+  if (
+    value &&
+    typeof value === "object" &&
+    Array.isArray(value.items)
+  ) {
+    return getDisplayItems(value.items);
+  }
+
+  const textValue = getTextValue(value);
+
+  return textValue ? [textValue] : [];
 }
 
 function getReasonLabel(reason) {
@@ -145,6 +320,191 @@ function StatusBanner({
           {description}
         </p>
       )}
+    </div>
+  );
+}
+
+// ============================================================
+// EXTRACTED PERSONAL INFORMATION
+// ============================================================
+
+function ExtractedProfile({ parserData }) {
+  if (!parserData || typeof parserData !== "object") {
+    return null;
+  }
+
+  const personal =
+    parserData.personal_information ||
+    parserData.personal_info ||
+    {};
+
+  const fullName =
+    getFirstText(personal, [
+      "full_name",
+      "name",
+    ]) ||
+    [
+      getFirstText(personal, ["first_name"]),
+      getFirstText(personal, ["last_name"]),
+    ]
+      .filter(Boolean)
+      .join(" ") ||
+    null;
+
+  const email = getFirstText(personal, [
+    "email",
+    "email_address",
+  ]);
+
+  const phone = getFirstText(personal, [
+    "phone",
+    "phone_number",
+    "phone_no",
+  ]);
+
+  const location = getFirstValue(personal, [
+    "location",
+    "address",
+  ]);
+
+  const headline =
+    getFirstText(parserData, [
+      "professional_headline",
+      "headline",
+    ]) ||
+    getFirstText(personal, [
+      "professional_headline",
+      "headline",
+    ]) ||
+    getTextValue(
+      parserData.additional_sections?.headline?.content
+    );
+
+  const links =
+    personal.links ||
+    parserData.links ||
+    {};
+
+  const linkedin = getFirstText(links, [
+    "linkedin",
+    "linkedIn",
+  ]);
+
+  const github = getFirstText(links, [
+    "github",
+    "git_hub",
+  ]);
+
+  const portfolio = getFirstText(links, [
+    "portfolio",
+  ]);
+
+  const website = getFirstText(links, [
+    "website",
+    "other",
+  ]);
+
+  const hasPersonalInformation = Boolean(
+    fullName ||
+    email ||
+    phone ||
+    location
+  );
+
+  const hasLinks = Boolean(
+    linkedin ||
+    github ||
+    portfolio ||
+    website
+  );
+
+  return (
+    <div className="space-y-5">
+
+      {/* PERSONAL INFORMATION */}
+
+      {hasPersonalInformation && (
+        <Section title="Personal Information">
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+
+            <InfoField
+              label="Full Name"
+              value={fullName}
+            />
+
+            <InfoField
+              label="Email"
+              value={email}
+            />
+
+            <InfoField
+              label="Phone"
+              value={phone}
+            />
+
+            <InfoField
+              label="Location"
+              value={formatLocation(location)}
+            />
+
+          </div>
+
+          {hasLinks && (
+            <div className="mt-5 border-t border-stone-100 pt-4">
+
+              <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
+                Professional Links
+              </h4>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                {linkedin && (
+                  <InfoField
+                    label="LinkedIn"
+                    value={linkedin}
+                  />
+                )}
+
+                {github && (
+                  <InfoField
+                    label="GitHub"
+                    value={github}
+                  />
+                )}
+
+                {portfolio && (
+                  <InfoField
+                    label="Portfolio - Verify"
+                    value={portfolio}
+                  />
+                )}
+
+                {website && (
+                  <InfoField
+                    label="Other Links - Verify"
+                    value={website}
+                  />
+                )}
+
+              </div>
+
+            </div>
+          )}
+
+        </Section>
+      )}
+
+      {/* PROFESSIONAL HEADLINE */}
+
+      {headline && (
+        <Section title="Professional Headline">
+          <p className="text-sm font-medium leading-7 text-stone-700">
+            {headline}
+          </p>
+        </Section>
+      )}
+
     </div>
   );
 }
@@ -260,11 +620,11 @@ function MatchedRecords({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-sm font-semibold text-stone-800">
-                {item.name}
+                {formatValue(item.name)}
               </p>
 
               <p className="mt-1 text-xs text-stone-500">
-                Master ID: {item.id}
+                Master ID: {formatValue(item.id)}
               </p>
             </div>
 
@@ -328,7 +688,7 @@ function UnmatchedRecords({ items }) {
     <div className="space-y-2">
       {items.map((item, index) => (
         <div
-          key={`${item}-${index}`}
+          key={`${formatValue(item)}-${index}`}
           className="rounded-xl border border-red-100 bg-red-50 p-3"
         >
           <p className="text-sm font-medium text-red-800">
@@ -431,7 +791,8 @@ function MatchingSection({ title, result }) {
       }
     >
       <div className="space-y-5">
-        {/* Matched */}
+
+        {/* MATCHED */}
 
         <div>
           <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-green-700">
@@ -444,7 +805,7 @@ function MatchingSection({ title, result }) {
           />
         </div>
 
-        {/* Unmatched */}
+        {/* UNMATCHED */}
 
         <div className="border-t border-stone-100 pt-4">
           <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-red-700">
@@ -456,11 +817,12 @@ function MatchingSection({ title, result }) {
           />
         </div>
 
-        {/* Suggestions */}
+        {/* SUGGESTIONS */}
 
         <Suggestions
           items={result.suggestions}
         />
+
       </div>
     </Section>
   );
@@ -471,11 +833,13 @@ function MatchingSection({ title, result }) {
 // ============================================================
 
 function ProfessionalSummary({ summary }) {
+  const summaryText = getTextValue(summary);
+
   return (
     <Section title="Professional Summary">
-      {summary ? (
+      {summaryText ? (
         <p className="whitespace-pre-wrap text-sm leading-7 text-stone-700">
-          {summary}
+          {summaryText}
         </p>
       ) : (
         <EmptyState message="No professional summary extracted from the CV." />
@@ -488,8 +852,27 @@ function ProfessionalSummary({ summary }) {
 // EXPERIENCE SECTION
 // ============================================================
 
-function ExperienceSection({ items }) {
-  if (!Array.isArray(items) || items.length === 0) {
+function ExperienceSection({
+  items,
+  parserData,
+}) {
+  const processingItems = Array.isArray(items)
+    ? items
+    : [];
+
+  const parsedItems = getArrayValue(parserData, [
+    "experience",
+    "experiences",
+    "work_experience",
+    "employment_history",
+  ]);
+
+  const totalItems = Math.max(
+    processingItems.length,
+    parsedItems.length
+  );
+
+  if (totalItems === 0) {
     return (
       <Section title="Work Experience">
         <EmptyState message="No work experience extracted." />
@@ -500,69 +883,251 @@ function ExperienceSection({ items }) {
   return (
     <Section title="Work Experience">
       <div className="space-y-3">
-        {items.map((item, index) => (
-          <div
-            key={item.index ?? index}
-            className="rounded-xl bg-stone-50 p-4"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h4 className="text-sm font-semibold text-stone-900">
-                  {formatValue(item.designation)}
-                </h4>
 
-                <p className="mt-1 text-sm text-stone-600">
-                  {formatValue(item.company_name)}
-                </p>
+        {Array.from({ length: totalItems }, (_, index) => {
+          const processedItem =
+            processingItems[index] || {};
+
+          const parsedItem =
+            parsedItems[index] || {};
+
+          const designation =
+            getFirstText(processedItem, [
+              "designation",
+              "job_title",
+              "title",
+              "position",
+            ]) ||
+            getFirstText(parsedItem, [
+              "designation",
+              "job_title",
+              "title",
+              "position",
+            ]);
+
+          const companyName =
+            getFirstText(processedItem, [
+              "company_name",
+              "company",
+              "employer",
+            ]) ||
+            getFirstText(parsedItem, [
+              "company_name",
+              "company",
+              "employer",
+            ]);
+
+          const startDate =
+            getFirstText(processedItem, [
+              "start_date",
+              "from_date",
+            ]) ||
+            getFirstText(parsedItem, [
+              "start_date",
+              "from_date",
+              "start",
+            ]);
+
+          const endDate =
+            getFirstText(processedItem, [
+              "end_date",
+              "to_date",
+            ]) ||
+            getFirstText(parsedItem, [
+              "end_date",
+              "to_date",
+              "end",
+            ]);
+
+          const isCurrent =
+            processedItem.is_current ??
+            parsedItem.is_current ??
+            false;
+
+          const location =
+            getFirstValue(parsedItem, [
+              "location",
+              "address",
+            ]) ||
+            getFirstValue(processedItem, [
+              "location",
+              "address",
+            ]);
+
+          const responsibilities = getDisplayItems(
+            getFirstValue(parsedItem, [
+              "responsibilities",
+              "responsibility",
+              "description",
+              "details",
+              "duties",
+            ]) ||
+            getFirstValue(processedItem, [
+              "responsibilities",
+              "responsibility",
+              "description",
+              "details",
+              "duties",
+            ])
+          );
+
+          const technologies = getDisplayItems(
+            getFirstValue(parsedItem, [
+              "technologies",
+              "technologies_used",
+              "tech_stack",
+              "tools_and_technologies",
+              "skills",
+            ]) ||
+            getFirstValue(processedItem, [
+              "technologies",
+              "technologies_used",
+              "tech_stack",
+              "tools_and_technologies",
+              "skills",
+            ])
+          );
+
+          const hasValidationStatus =
+            typeof processedItem.is_valid === "boolean";
+
+          const isValid = processedItem.is_valid;
+
+          return (
+            <div
+              key={processedItem.index ?? parsedItem.index ?? index}
+              className="rounded-xl bg-stone-50 p-4"
+            >
+
+              {/* JOB TITLE AND COMPANY */}
+
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h4 className="text-sm font-semibold text-stone-900">
+                    {designation || "Job title not extracted"}
+                  </h4>
+
+                  <p className="mt-1 text-sm text-stone-600">
+                    {companyName || "Company not extracted"}
+                  </p>
+                </div>
+
+                {hasValidationStatus ? (
+                  <span
+                    className={`shrink-0 rounded-full px-3 py-1 text-[10px] font-semibold ${
+                      isValid
+                        ? "bg-green-100 text-green-700"
+                        : "bg-red-100 text-red-700"
+                    }`}
+                  >
+                    {isValid ? "Valid" : "Needs Review"}
+                  </span>
+                ) : (
+                  <span className="shrink-0 rounded-full bg-stone-200 px-3 py-1 text-[10px] font-semibold text-stone-600">
+                    Extracted
+                  </span>
+                )}
               </div>
 
-              <span
-                className={`rounded-full px-3 py-1 text-[10px] font-semibold ${
-                  item.is_valid
-                    ? "bg-green-100 text-green-700"
-                    : "bg-red-100 text-red-700"
-                }`}
-              >
-                {item.is_valid ? "Valid" : "Needs Review"}
-              </span>
-            </div>
+              {/* DATES */}
 
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <InfoField
-                label="Start Date"
-                value={item.start_date}
-              />
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <InfoField
+                  label="Start Date"
+                  value={startDate}
+                />
 
-              <InfoField
-                label="End Date"
-                value={
-                  item.end_date ||
-                  (item.is_current ? "Present" : null)
-                }
-              />
-            </div>
+                <InfoField
+                  label="End Date"
+                  value={
+                    endDate ||
+                    (isCurrent ? "Present" : null)
+                  }
+                />
+              </div>
 
-            {Array.isArray(item.validation_errors) &&
-              item.validation_errors.length > 0 && (
-                <div className="mt-4 rounded-lg bg-red-50 p-3">
-                  <p className="mb-2 text-xs font-semibold text-red-700">
-                    Validation Issues
-                  </p>
+              {/* LOCATION */}
 
-                  {item.validation_errors.map(
-                    (error, errorIndex) => (
-                      <p
-                        key={errorIndex}
-                        className="text-xs text-red-600"
-                      >
-                        - {error}
-                      </p>
-                    )
-                  )}
+              {location && (
+                <div className="mt-4">
+                  <InfoField
+                    label="Location"
+                    value={formatLocation(location)}
+                  />
                 </div>
               )}
-          </div>
-        ))}
+
+              {/* RESPONSIBILITIES */}
+
+              {responsibilities.length > 0 && (
+                <div className="mt-4 border-t border-stone-200 pt-4">
+
+                  <h5 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
+                    Responsibilities
+                  </h5>
+
+                  <ul className="space-y-2">
+                    {responsibilities.map(
+                      (responsibility, responsibilityIndex) => (
+                        <li
+                          key={responsibilityIndex}
+                          className="flex gap-2 text-sm leading-6 text-stone-600"
+                        >
+                          <span className="mt-1 text-[#C83214]">
+                            •
+                          </span>
+
+                          <span>{responsibility}</span>
+                        </li>
+                      )
+                    )}
+                  </ul>
+
+                </div>
+              )}
+
+              {/* TECHNOLOGIES */}
+
+              {technologies.length > 0 && (
+                <div className="mt-4 border-t border-stone-200 pt-4">
+
+                  <h5 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
+                    Technologies Used
+                  </h5>
+
+                  <StringList items={technologies} />
+
+                </div>
+              )}
+
+              {/* VALIDATION ERRORS */}
+
+              {Array.isArray(processedItem.validation_errors) &&
+                processedItem.validation_errors.length > 0 && (
+                  <div className="mt-4 rounded-lg bg-red-50 p-3">
+
+                    <p className="mb-2 text-xs font-semibold text-red-700">
+                      Validation Issues
+                    </p>
+
+                    {processedItem.validation_errors.map(
+                      (error, errorIndex) => (
+                        <p
+                          key={errorIndex}
+                          className="text-xs text-red-600"
+                        >
+                          - {formatValue(error)}
+                        </p>
+                      )
+                    )}
+
+                  </div>
+                )}
+
+            </div>
+          );
+        })}
+
       </div>
     </Section>
   );
@@ -603,66 +1168,85 @@ function TotalExperience({ years }) {
 
 function ProcessedResults({
   data,
+  parserData,
   onClose,
   onReparse,
 }) {
   return (
     <div className="space-y-5">
-      {/* Processing Status */}
+
+      {/* PROCESSING STATUS */}
 
       <StatusBanner
         title="CV Processing Completed"
         description="Your CV information has been extracted and compared with JobNest master records."
       />
 
-      {/* Summary Cards */}
+      {/* PERSONAL INFORMATION AND HEADLINE */}
+
+      <ExtractedProfile
+        parserData={parserData}
+      />
+
+      {/* PROCESSING SUMMARY */}
 
       <ProcessingSummary
         summary={data.processing_summary}
       />
 
-      {/* Professional Summary */}
+      {/* PROFESSIONAL SUMMARY */}
 
       <ProfessionalSummary
-        summary={data.summary}
+        summary={
+          data.summary ??
+          getFirstValue(parserData, [
+            "professional_summary",
+            "summary",
+          ])
+        }
       />
 
-      {/* Skills */}
+      {/* SKILLS */}
 
       <MatchingSection
         title="Skills Matching"
         result={data.skills}
       />
 
-      {/* Qualifications */}
+      {/* QUALIFICATIONS */}
 
       <MatchingSection
         title="Qualifications Matching"
         result={data.qualifications}
       />
 
-      {/* Languages */}
+      {/* LANGUAGES */}
 
       <MatchingSection
         title="Languages Matching"
         result={data.languages}
       />
 
-      {/* Experience */}
+      {/* WORK EXPERIENCE */}
 
       <ExperienceSection
         items={data.experience}
+        parserData={parserData}
       />
 
-      {/* Total Experience */}
+      {/* TOTAL EXPERIENCE */}
 
       <TotalExperience
-        years={data.total_experience_years}
+        years={
+          data.total_experience_years ??
+          parserData.total_experience_years
+        }
       />
 
-      {/* Footer */}
+      {/* FOOTER */}
 
       <div className="flex flex-col justify-end gap-3 border-t border-stone-200 pt-5 sm:flex-row">
+
         <button
           type="button"
           onClick={onReparse}
@@ -678,15 +1262,17 @@ function ProcessedResults({
         >
           Close
         </button>
+
       </div>
 
-      {/* Database Status */}
+      {/* DATABASE STATUS */}
 
       <StatusBanner
         variant="warning"
         title="Database Saving Not Completed"
         description="Your CV information has been processed but has not been saved to your candidate profile. Saving will happen through the separate confirmation API."
       />
+
     </div>
   );
 }
@@ -702,7 +1288,11 @@ export default function CVParserModal({
   const [status, setStatus] = useState("idle");
   const [stage, setStage] = useState("");
 
+  // Processed data returned by CV Processing API.
   const [processedData, setProcessedData] = useState(null);
+
+  // Original extracted data returned by CV Parser API.
+  const [parsedData, setParsedData] = useState(null);
 
   const [parserCompleted, setParserCompleted] = useState(false);
 
@@ -715,9 +1305,12 @@ export default function CVParserModal({
   const handleParseCV = useCallback(async () => {
     setStatus("loading");
     setStage("Parsing your CV...");
+
     setErrorMessage("");
     setParserCompleted(false);
+
     setProcessedData(null);
+    setParsedData(null);
 
     try {
       const token = localStorage.getItem("accessToken");
@@ -779,6 +1372,8 @@ export default function CVParserModal({
         );
       }
 
+      // Preserve original parser response for frontend display.
+      setParsedData(extractedData);
       setParserCompleted(true);
 
       // ------------------------------------------------------
@@ -867,6 +1462,7 @@ export default function CVParserModal({
         className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-stone-200 bg-[#F7F6F4] shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
+
         {/* HEADER */}
 
         <header className="flex items-center justify-between border-b border-stone-200 bg-white px-5 py-4 sm:px-7">
@@ -898,6 +1494,7 @@ export default function CVParserModal({
 
           {status === "idle" && (
             <div className="mx-auto max-w-xl py-10 text-center">
+
               <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FCECE7] text-[#C83214]">
                 <svg
                   className="h-8 w-8"
@@ -919,12 +1516,13 @@ export default function CVParserModal({
               </h3>
 
               <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-stone-500">
-                JobNest will extract and process your skills,
-                qualifications, languages, professional summary
-                and work experience.
+                JobNest will extract and process your personal information,
+                professional headline, skills, qualifications, languages,
+                professional summary and work experience.
               </p>
 
               <div className="mx-auto mt-6 max-w-md rounded-xl border border-stone-200 bg-white p-4 text-left">
+
                 <p className="text-xs font-medium uppercase tracking-wide text-stone-400">
                   Selected Resume
                 </p>
@@ -937,9 +1535,11 @@ export default function CVParserModal({
                   Resume ID:{" "}
                   {formatValue(resume?.resume_id)}
                 </p>
+
               </div>
 
               <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+
                 <button
                   type="button"
                   onClick={onClose}
@@ -955,7 +1555,9 @@ export default function CVParserModal({
                 >
                   Parse & Process CV
                 </button>
+
               </div>
+
             </div>
           )}
 
@@ -963,6 +1565,7 @@ export default function CVParserModal({
 
           {status === "loading" && (
             <div className="flex flex-col items-center justify-center py-20 text-center">
+
               <div className="h-12 w-12 animate-spin rounded-full border-4 border-stone-200 border-t-[#C83214]" />
 
               <h3 className="mt-6 text-lg font-semibold text-stone-900">
@@ -976,6 +1579,7 @@ export default function CVParserModal({
               <p className="mt-2 text-xs text-stone-400">
                 Please wait. Do not close this window.
               </p>
+
             </div>
           )}
 
@@ -983,6 +1587,7 @@ export default function CVParserModal({
 
           {status === "error" && (
             <div className="mx-auto max-w-xl py-12 text-center">
+
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-2xl text-red-600">
                 !
               </div>
@@ -1003,12 +1608,15 @@ export default function CVParserModal({
               )}
 
               <div className="mt-6 flex justify-center gap-3">
+
                 <button
                   type="button"
                   onClick={() => {
                     setStatus("idle");
                     setErrorMessage("");
                     setParserCompleted(false);
+                    setParsedData(null);
+                    setProcessedData(null);
                   }}
                   className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-100"
                 >
@@ -1022,7 +1630,9 @@ export default function CVParserModal({
                 >
                   Try Again
                 </button>
+
               </div>
+
             </div>
           )}
 
@@ -1031,10 +1641,12 @@ export default function CVParserModal({
           {status === "success" && processedData && (
             <ProcessedResults
               data={processedData}
+              parserData={parsedData}
               onClose={onClose}
               onReparse={handleParseCV}
             />
           )}
+
         </div>
       </div>
     </div>
