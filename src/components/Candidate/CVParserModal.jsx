@@ -34,18 +34,20 @@ function formatValue(value) {
   }
 
   if (typeof value === "object") {
-    if (value.raw) return String(value.raw);
-
-    if (value.city || value.state || value.country) {
-      return [value.city, value.state, value.country]
-        .filter(Boolean)
-        .join(", ");
-    }
-
     return JSON.stringify(value);
   }
 
   return String(value);
+}
+
+function getReasonLabel(reason) {
+  const labels = {
+    fuzzy_match: "Fuzzy suggestion",
+    ambiguous_exact_match: "Multiple exact matches",
+    ambiguous_alias_match: "Multiple alias matches",
+  };
+
+  return labels[reason] || "Review required";
 }
 
 // ============================================================
@@ -59,6 +61,7 @@ function Section({ title, children, action }) {
         <h3 className="text-base font-semibold text-stone-900">
           {title}
         </h3>
+
         {action}
       </div>
 
@@ -67,7 +70,9 @@ function Section({ title, children, action }) {
   );
 }
 
-function EmptyState({ message = "No information available." }) {
+function EmptyState({
+  message = "No information available.",
+}) {
   return (
     <p className="text-sm text-stone-400">
       {message}
@@ -89,7 +94,10 @@ function InfoField({ label, value }) {
   );
 }
 
-function StringList({ items, emptyMessage }) {
+function StringList({
+  items,
+  emptyMessage = "No information available.",
+}) {
   if (!Array.isArray(items) || items.length === 0) {
     return <EmptyState message={emptyMessage} />;
   }
@@ -98,16 +106,16 @@ function StringList({ items, emptyMessage }) {
     <div className="flex flex-wrap gap-2">
       {items.map((item, index) => {
         const label =
-          typeof item === "object" && item !== null
-            ? item.name || item.raw_value || item.language || JSON.stringify(item)
-            : item;
+          typeof item === "string"
+            ? item
+            : String(item ?? "");
 
         return (
           <span
             key={`${label}-${index}`}
             className="rounded-full border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-700"
           >
-            {formatValue(label)}
+            {label}
           </span>
         );
       })}
@@ -115,7 +123,11 @@ function StringList({ items, emptyMessage }) {
   );
 }
 
-function StatusBanner({ title, description, variant = "success" }) {
+function StatusBanner({
+  title,
+  description,
+  variant = "success",
+}) {
   const styles = {
     success: "border-green-200 bg-green-50 text-green-900",
     error: "border-red-200 bg-red-50 text-red-900",
@@ -124,7 +136,9 @@ function StatusBanner({ title, description, variant = "success" }) {
 
   return (
     <div className={`rounded-2xl border p-5 ${styles[variant]}`}>
-      <h3 className="font-semibold">{title}</h3>
+      <h3 className="font-semibold">
+        {title}
+      </h3>
 
       {description && (
         <p className="mt-1 text-sm opacity-80">
@@ -136,10 +150,102 @@ function StatusBanner({ title, description, variant = "success" }) {
 }
 
 // ============================================================
+// PROCESSING SUMMARY
+// ============================================================
+
+function ProcessingSummary({ summary }) {
+  if (!summary || typeof summary !== "object") {
+    return null;
+  }
+
+  const sectionKeys = [
+    "skills",
+    "qualifications",
+    "languages",
+    "experience",
+  ];
+
+  const sections = sectionKeys
+    .filter(
+      (key) =>
+        summary[key] &&
+        typeof summary[key] === "object"
+    )
+    .map((key) => ({
+      key,
+      value: summary[key],
+    }));
+
+  if (!sections.length) {
+    return null;
+  }
+
+  return (
+    <Section title="Processing Summary">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {sections.map(({ key, value }) => {
+          const isExperience = key === "experience";
+
+          const primaryCount = isExperience
+            ? value.valid ?? 0
+            : value.matched ?? 0;
+
+          const secondaryCount = value.extracted ?? 0;
+
+          const issueCount = isExperience
+            ? value.invalid ?? 0
+            : value.unmatched ?? 0;
+
+          const reviewCount = isExperience
+            ? 0
+            : value.review_required ??
+              value.suggestions ??
+              0;
+
+          return (
+            <div
+              key={key}
+              className="rounded-xl bg-stone-50 p-4"
+            >
+              <p className="text-xs font-semibold uppercase text-stone-400">
+                {key}
+              </p>
+
+              <p className="mt-2 text-xl font-bold text-stone-900">
+                {primaryCount}
+
+                <span className="ml-1 text-xs font-medium text-stone-400">
+                  / {secondaryCount}
+                </span>
+              </p>
+
+              <p className="mt-2 text-xs text-stone-500">
+                {isExperience
+                  ? `${issueCount} invalid`
+                  : `${issueCount} unmatched`}
+              </p>
+
+              {!isExperience && reviewCount > 0 && (
+                <p className="mt-1 text-xs text-amber-700">
+                  {reviewCount} need review
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Section>
+  );
+}
+
+// ============================================================
 // MATCHED MASTER RECORDS
 // ============================================================
 
-function MatchedRecords({ items, emptyMessage }) {
+function MatchedRecords({
+  items,
+  emptyMessage,
+}) {
   if (!Array.isArray(items) || items.length === 0) {
     return <EmptyState message={emptyMessage} />;
   }
@@ -167,24 +273,38 @@ function MatchedRecords({ items, emptyMessage }) {
             </span>
           </div>
 
-          {item.matched_raw_values?.length > 0 && (
-            <p className="mt-2 text-xs text-stone-500">
-              Extracted as: {item.matched_raw_values.join(", ")}
-            </p>
-          )}
+          {Array.isArray(item.matched_raw_values) &&
+            item.matched_raw_values.length > 0 && (
+              <p className="mt-2 text-xs text-stone-500">
+                Extracted as:{" "}
+                {item.matched_raw_values.join(", ")}
+              </p>
+            )}
 
-          {item.proficiency_details?.length > 0 && (
-            <div className="mt-3 space-y-1 border-t border-green-200 pt-2">
-              {item.proficiency_details.map((detail, i) => (
-                <p key={i} className="text-xs text-stone-600">
-                  Proficiency:{" "}
-                  {detail.proficiency_lvl || "Needs review"}
-                  {!detail.proficiency_valid &&
-                    " (Unrecognized level)"}
-                </p>
-              ))}
-            </div>
-          )}
+          {Array.isArray(item.proficiency_details) &&
+            item.proficiency_details.length > 0 && (
+              <div className="mt-3 space-y-2 border-t border-green-200 pt-2">
+                {item.proficiency_details.map(
+                  (detail, detailIndex) => (
+                    <div key={detailIndex}>
+                      <p className="text-xs text-stone-600">
+                        Proficiency:{" "}
+                        {detail.proficiency_lvl ||
+                          "Needs review"}
+                      </p>
+
+                      {!detail.proficiency_valid && (
+                        <p className="mt-1 text-xs text-amber-700">
+                          Unrecognized proficiency level:{" "}
+                          {detail.raw_proficiency ||
+                            "Not provided"}
+                        </p>
+                      )}
+                    </div>
+                  )
+                )}
+              </div>
+            )}
         </div>
       ))}
     </div>
@@ -195,11 +315,11 @@ function MatchedRecords({ items, emptyMessage }) {
 // UNMATCHED RECORDS
 // ============================================================
 
-function UnmatchedRecords({ items, title }) {
+function UnmatchedRecords({ items }) {
   if (!Array.isArray(items) || items.length === 0) {
     return (
       <p className="text-sm text-green-700">
-        All extracted entries were matched.
+        All extracted entries were matched or placed in review suggestions.
       </p>
     );
   }
@@ -212,7 +332,11 @@ function UnmatchedRecords({ items, title }) {
           className="rounded-xl border border-red-100 bg-red-50 p-3"
         >
           <p className="text-sm font-medium text-red-800">
-            {item}
+            {formatValue(item)}
+          </p>
+
+          <p className="mt-1 text-xs text-red-600">
+            No matching master record found.
           </p>
         </div>
       ))}
@@ -221,7 +345,7 @@ function UnmatchedRecords({ items, title }) {
 }
 
 // ============================================================
-// FUZZY SUGGESTIONS
+// FUZZY AND AMBIGUOUS SUGGESTIONS
 // ============================================================
 
 function Suggestions({ items }) {
@@ -230,36 +354,56 @@ function Suggestions({ items }) {
   }
 
   return (
-    <div className="mt-4 space-y-3">
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-amber-700">
+    <div className="mt-4 border-t border-stone-100 pt-4">
+      <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-amber-700">
         Possible Matches - Review Required
       </h4>
 
-      {items.map((item, index) => (
-        <div
-          key={index}
-          className="rounded-xl border border-amber-200 bg-amber-50 p-3"
-        >
-          <p className="text-sm font-semibold text-stone-800">
-            {item.raw_value}
-          </p>
+      <div className="space-y-3">
+        {items.map((item, index) => (
+          <div
+            key={`${item.raw_value}-${index}`}
+            className="rounded-xl border border-amber-200 bg-amber-50 p-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-stone-800">
+                {item.raw_value}
+              </p>
 
-          <p className="mt-2 text-xs text-stone-500">
-            Suggested master records:
-          </p>
-
-          <div className="mt-2 flex flex-wrap gap-2">
-            {item.suggestions?.map((suggestion, i) => (
-              <span
-                key={i}
-                className="rounded-full bg-white px-3 py-1 text-xs text-stone-700"
-              >
-                {suggestion.name} (ID: {suggestion.id})
+              <span className="rounded-full bg-amber-100 px-3 py-1 text-[10px] font-semibold text-amber-800">
+                {getReasonLabel(item.reason)}
               </span>
-            ))}
+            </div>
+
+            {Array.isArray(item.suggestions) &&
+              item.suggestions.length > 0 && (
+                <>
+                  <p className="mt-3 text-xs text-stone-500">
+                    Suggested master records:
+                  </p>
+
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {item.suggestions.map(
+                      (suggestion, suggestionIndex) => (
+                        <span
+                          key={`${suggestion.id}-${suggestionIndex}`}
+                          className="rounded-full border border-amber-100 bg-white px-3 py-1.5 text-xs text-stone-700"
+                        >
+                          {suggestion.name} (ID:{" "}
+                          {suggestion.id})
+                        </span>
+                      )
+                    )}
+                  </div>
+                </>
+              )}
+
+            <p className="mt-3 text-xs text-amber-800">
+              This is only a suggestion. It has not been automatically approved.
+            </p>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
@@ -269,18 +413,26 @@ function Suggestions({ items }) {
 // ============================================================
 
 function MatchingSection({ title, result }) {
-  if (!result) return null;
+  if (!result) {
+    return null;
+  }
+
+  const matchedCount = Array.isArray(result.matched)
+    ? result.matched.length
+    : 0;
 
   return (
     <Section
       title={title}
       action={
         <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">
-          {result.matched?.length || 0} matched
+          {matchedCount} matched
         </span>
       }
     >
       <div className="space-y-5">
+        {/* Matched */}
+
         <div>
           <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-green-700">
             Matched Records
@@ -292,16 +444,42 @@ function MatchingSection({ title, result }) {
           />
         </div>
 
+        {/* Unmatched */}
+
         <div className="border-t border-stone-100 pt-4">
           <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-red-700">
             Unmatched Records
           </h4>
 
-          <UnmatchedRecords items={result.unmatched} />
+          <UnmatchedRecords
+            items={result.unmatched}
+          />
         </div>
 
-        <Suggestions items={result.suggestions} />
+        {/* Suggestions */}
+
+        <Suggestions
+          items={result.suggestions}
+        />
       </div>
+    </Section>
+  );
+}
+
+// ============================================================
+// PROFESSIONAL SUMMARY
+// ============================================================
+
+function ProfessionalSummary({ summary }) {
+  return (
+    <Section title="Professional Summary">
+      {summary ? (
+        <p className="whitespace-pre-wrap text-sm leading-7 text-stone-700">
+          {summary}
+        </p>
+      ) : (
+        <EmptyState message="No professional summary extracted from the CV." />
+      )}
     </Section>
   );
 }
@@ -314,7 +492,7 @@ function ExperienceSection({ items }) {
   if (!Array.isArray(items) || items.length === 0) {
     return (
       <Section title="Work Experience">
-        <EmptyState />
+        <EmptyState message="No work experience extracted." />
       </Section>
     );
   }
@@ -324,17 +502,17 @@ function ExperienceSection({ items }) {
       <div className="space-y-3">
         {items.map((item, index) => (
           <div
-            key={index}
+            key={item.index ?? index}
             className="rounded-xl bg-stone-50 p-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h4 className="text-sm font-semibold text-stone-900">
-                  {item.designation}
+                  {formatValue(item.designation)}
                 </h4>
 
                 <p className="mt-1 text-sm text-stone-600">
-                  {item.company_name}
+                  {formatValue(item.company_name)}
                 </p>
               </div>
 
@@ -362,57 +540,58 @@ function ExperienceSection({ items }) {
                   (item.is_current ? "Present" : null)
                 }
               />
-
-              <InfoField
-                label="Location"
-                value={item.location}
-              />
-
-              <InfoField
-                label="Employment Type"
-                value={item.employment_type}
-              />
             </div>
 
-            {item.responsibilities?.length > 0 && (
-              <div className="mt-4">
-                <p className="mb-2 text-xs font-semibold uppercase text-stone-400">
-                  Responsibilities
-                </p>
-
-                <ul className="list-disc space-y-1 pl-5 text-sm text-stone-700">
-                  {item.responsibilities.map((value, i) => (
-                    <li key={i}>{formatValue(value)}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {item.technologies?.length > 0 && (
-              <div className="mt-4">
-                <p className="mb-2 text-xs font-semibold uppercase text-stone-400">
-                  Technologies
-                </p>
-
-                <StringList items={item.technologies} />
-              </div>
-            )}
-
-            {item.validation_errors?.length > 0 && (
-              <div className="mt-4 rounded-lg bg-red-50 p-3">
-                <p className="mb-2 text-xs font-semibold text-red-700">
-                  Validation Issues
-                </p>
-
-                {item.validation_errors.map((error, i) => (
-                  <p key={i} className="text-xs text-red-600">
-                    - {error}
+            {Array.isArray(item.validation_errors) &&
+              item.validation_errors.length > 0 && (
+                <div className="mt-4 rounded-lg bg-red-50 p-3">
+                  <p className="mb-2 text-xs font-semibold text-red-700">
+                    Validation Issues
                   </p>
-                ))}
-              </div>
-            )}
+
+                  {item.validation_errors.map(
+                    (error, errorIndex) => (
+                      <p
+                        key={errorIndex}
+                        className="text-xs text-red-600"
+                      >
+                        - {error}
+                      </p>
+                    )
+                  )}
+                </div>
+              )}
           </div>
         ))}
+      </div>
+    </Section>
+  );
+}
+
+// ============================================================
+// TOTAL EXPERIENCE
+// ============================================================
+
+function TotalExperience({ years }) {
+  const hasValue =
+    years !== null &&
+    years !== undefined &&
+    years !== "";
+
+  return (
+    <Section title="Total Experience">
+      <div className="rounded-xl bg-stone-50 p-5">
+        <p className="text-xs font-semibold uppercase tracking-wide text-stone-400">
+          Calculated Work Experience
+        </p>
+
+        <p className="mt-2 text-3xl font-bold tracking-tight text-stone-900">
+          {hasValue ? `${years} years` : "Not available"}
+        </p>
+
+        <p className="mt-2 text-xs text-stone-500">
+          Calculated from valid work experience dates. Overlapping employment periods are counted only once.
+        </p>
       </div>
     </Section>
   );
@@ -422,118 +601,47 @@ function ExperienceSection({ items }) {
 // MAIN PROCESSED RESULTS
 // ============================================================
 
-function ProcessedResults({ data, parserData, onClose, onReparse }) {
-  const personal = data.personal_information || {};
-  const summary = data.processing_summary || {};
-
-  const location = personal.location;
-
+function ProcessedResults({
+  data,
+  onClose,
+  onReparse,
+}) {
   return (
     <div className="space-y-5">
+      {/* Processing Status */}
+
       <StatusBanner
         title="CV Processing Completed"
-        description="Your CV has been parsed and compared with JobNest master records."
+        description="Your CV information has been extracted and compared with JobNest master records."
       />
 
-      {/* Processing Summary */}
+      {/* Summary Cards */}
 
-      <Section title="Processing Summary">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {Object.entries(summary)
-            .filter(([key, value]) => {
-              return (
-                value &&
-                typeof value === "object" &&
-                "extracted" in value
-              );
-            })
-            .map(([key, value]) => (
-              <div
-                key={key}
-                className="rounded-xl bg-stone-50 p-4"
-              >
-                <p className="text-xs font-semibold uppercase text-stone-400">
-                  {key}
-                </p>
-
-                <p className="mt-2 text-xl font-bold text-stone-900">
-                  {value.matched ?? value.valid ?? 0}
-                  <span className="ml-1 text-xs font-medium text-stone-400">
-                    / {value.extracted}
-                  </span>
-                </p>
-
-                <p className="mt-1 text-xs text-stone-500">
-                  {value.unmatched !== undefined
-                    ? `${value.unmatched} unmatched`
-                    : value.invalid !== undefined
-                      ? `${value.invalid} invalid`
-                      : ""}
-                </p>
-              </div>
-            ))}
-        </div>
-      </Section>
-
-      {/* Personal Information */}
-
-      <Section title="Personal Information">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <InfoField
-            label="Full Name"
-            value={personal.full_name}
-          />
-
-          <InfoField
-            label="First Name"
-            value={personal.first_name}
-          />
-
-          <InfoField
-            label="Last Name"
-            value={personal.last_name}
-          />
-
-          <InfoField
-            label="Email"
-            value={personal.emails}
-          />
-
-          <InfoField
-            label="Phone"
-            value={personal.phones}
-          />
-
-          <InfoField
-            label="Location"
-            value={location}
-          />
-        </div>
-      </Section>
+      <ProcessingSummary
+        summary={data.processing_summary}
+      />
 
       {/* Professional Summary */}
 
-      <Section title="Professional Summary">
-        <p className="whitespace-pre-wrap text-sm leading-7 text-stone-700">
-          {formatValue(data.summary)}
-        </p>
-      </Section>
+      <ProfessionalSummary
+        summary={data.summary}
+      />
 
-      {/* Skills Matching */}
+      {/* Skills */}
 
       <MatchingSection
         title="Skills Matching"
         result={data.skills}
       />
 
-      {/* Qualifications Matching */}
+      {/* Qualifications */}
 
       <MatchingSection
         title="Qualifications Matching"
         result={data.qualifications}
       />
 
-      {/* Languages Matching */}
+      {/* Languages */}
 
       <MatchingSection
         title="Languages Matching"
@@ -542,106 +650,15 @@ function ProcessedResults({ data, parserData, onClose, onReparse }) {
 
       {/* Experience */}
 
-      <ExperienceSection items={data.experience} />
+      <ExperienceSection
+        items={data.experience}
+      />
 
-      {/* Projects */}
+      {/* Total Experience */}
 
-      <Section title="Projects">
-        {Array.isArray(data.projects) &&
-        data.projects.length > 0 ? (
-          <div className="space-y-3">
-            {data.projects.map((project, index) => (
-              <div
-                key={index}
-                className="rounded-xl bg-stone-50 p-4"
-              >
-                <h4 className="text-sm font-semibold text-stone-900">
-                  {project.name || project.title || "Project"}
-                </h4>
-
-                <p className="mt-2 text-sm text-stone-600">
-                  {formatValue(project.description)}
-                </p>
-
-                {project.technologies && (
-                  <div className="mt-3">
-                    <StringList items={project.technologies} />
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <EmptyState />
-        )}
-      </Section>
-
-      {/* Certifications */}
-
-      <Section title="Certifications">
-        {Array.isArray(data.certifications) &&
-        data.certifications.length > 0 ? (
-          <div className="space-y-3">
-            {data.certifications.map((item, index) => (
-              <div
-                key={index}
-                className="rounded-xl bg-stone-50 p-4"
-              >
-                <InfoField
-                  label="Certification"
-                  value={item.name}
-                />
-
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  <InfoField
-                    label="Issuer"
-                    value={item.issuer}
-                  />
-
-                  <InfoField
-                    label="Issue Date"
-                    value={item.issue_date}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <EmptyState />
-        )}
-      </Section>
-
-      {/* Parser Metadata */}
-
-      <Section title="Parser Information">
-        <InfoField
-          label="Parser Version"
-          value={data.metadata?.parser_version}
-        />
-
-        <div className="mt-4">
-          <InfoField
-            label="Total Experience"
-            value={
-              data.total_experience_years !== undefined
-                ? `${data.total_experience_years} years`
-                : null
-            }
-          />
-        </div>
-      </Section>
-
-      {/* Original Parser JSON */}
-
-      <details className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
-        <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-stone-800">
-          View Original Parser JSON
-        </summary>
-
-        <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words border-t border-stone-200 bg-stone-950 p-4 text-xs leading-6 text-green-300">
-          {JSON.stringify(parserData, null, 2)}
-        </pre>
-      </details>
+      <TotalExperience
+        years={data.total_experience_years}
+      />
 
       {/* Footer */}
 
@@ -663,35 +680,43 @@ function ProcessedResults({ data, parserData, onClose, onReparse }) {
         </button>
       </div>
 
+      {/* Database Status */}
+
       <StatusBanner
         variant="warning"
-        title="Review Required"
-        description="Your extracted information has not been saved to your candidate profile. Database saving will happen only after the confirmation step."
+        title="Database Saving Not Completed"
+        description="Your CV information has been processed but has not been saved to your candidate profile. Saving will happen through the separate confirmation API."
       />
     </div>
   );
 }
 
 // ============================================================
-// MODAL
+// MAIN CV PARSER MODAL
 // ============================================================
 
-export default function CVParserModal({ resume, onClose }) {
+export default function CVParserModal({
+  resume,
+  onClose,
+}) {
   const [status, setStatus] = useState("idle");
   const [stage, setStage] = useState("");
-  const [parserData, setParserData] = useState(null);
+
   const [processedData, setProcessedData] = useState(null);
+
+  const [parserCompleted, setParserCompleted] = useState(false);
+
   const [errorMessage, setErrorMessage] = useState("");
 
-  // ----------------------------------------------------------
+  // ==========================================================
   // PARSE CV + PROCESS CV
-  // ----------------------------------------------------------
+  // ==========================================================
 
   const handleParseCV = useCallback(async () => {
     setStatus("loading");
     setStage("Parsing your CV...");
     setErrorMessage("");
-    setParserData(null);
+    setParserCompleted(false);
     setProcessedData(null);
 
     try {
@@ -707,9 +732,9 @@ export default function CVParserModal({ resume, onClose }) {
         throw new Error("Resume ID is missing.");
       }
 
-      // ======================================================
-      // STEP 1: CALL EXISTING CV PARSER API
-      // ======================================================
+      // ------------------------------------------------------
+      // STEP 1: CALL CV PARSER API
+      // ------------------------------------------------------
 
       const parserResponse = await fetch(
         `${PARSER_API}/${resume.resume_id}/`,
@@ -721,9 +746,20 @@ export default function CVParserModal({ resume, onClose }) {
         }
       );
 
-      const parserResult = await parserResponse.json();
+      const parserResult = await parserResponse
+        .json()
+        .catch(() => null);
 
-      if (!parserResponse.ok || !parserResult.success) {
+      if (!parserResult) {
+        throw new Error(
+          `CV Parser returned an invalid response (${parserResponse.status}).`
+        );
+      }
+
+      if (
+        !parserResponse.ok ||
+        !parserResult.success
+      ) {
         throw new Error(
           parserResult.message ||
           parserResult.error ||
@@ -743,13 +779,15 @@ export default function CVParserModal({ resume, onClose }) {
         );
       }
 
-      setParserData(extractedData);
+      setParserCompleted(true);
 
-      // ======================================================
-      // STEP 2: SEND COMPLETE JSON TO PROCESSING API
-      // ======================================================
+      // ------------------------------------------------------
+      // STEP 2: SEND PARSER JSON TO PROCESSING API
+      // ------------------------------------------------------
 
-      setStage("Matching skills, qualifications and languages...");
+      setStage(
+        "Matching skills, qualifications and languages..."
+      );
 
       const processingResponse = await fetch(
         PROCESSING_API,
@@ -763,7 +801,15 @@ export default function CVParserModal({ resume, onClose }) {
         }
       );
 
-      const processingResult = await processingResponse.json();
+      const processingResult = await processingResponse
+        .json()
+        .catch(() => null);
+
+      if (!processingResult) {
+        throw new Error(
+          `CV Processing API returned an invalid response (${processingResponse.status}).`
+        );
+      }
 
       if (
         !processingResponse.ok ||
@@ -776,17 +822,24 @@ export default function CVParserModal({ resume, onClose }) {
         );
       }
 
-      if (!processingResult.data) {
+      const resultData = processingResult.data;
+
+      if (
+        !resultData ||
+        typeof resultData !== "object" ||
+        Array.isArray(resultData)
+      ) {
         throw new Error(
-          "CV Processing API returned an empty response."
+          "CV Processing API returned an invalid response."
         );
       }
 
-      // ======================================================
+      // ------------------------------------------------------
       // STEP 3: DISPLAY PROCESSED RESULTS
-      // ======================================================
+      // ------------------------------------------------------
 
-      setProcessedData(processingResult.data);
+      setProcessedData(resultData);
+
       setStatus("success");
       setStage("");
 
@@ -801,9 +854,9 @@ export default function CVParserModal({ resume, onClose }) {
     }
   }, [resume?.resume_id]);
 
-  // ----------------------------------------------------------
+  // ==========================================================
   // RENDER
-  // ----------------------------------------------------------
+  // ==========================================================
 
   return (
     <div
@@ -812,9 +865,9 @@ export default function CVParserModal({ resume, onClose }) {
     >
       <div
         className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-stone-200 bg-[#F7F6F4] shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
       >
-        {/* Header */}
+        {/* HEADER */}
 
         <header className="flex items-center justify-between border-b border-stone-200 bg-white px-5 py-4 sm:px-7">
           <div>
@@ -831,13 +884,13 @@ export default function CVParserModal({ resume, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-xl text-stone-600 transition hover:bg-stone-200"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-xl text-stone-600 hover:bg-stone-200"
           >
             &times;
           </button>
         </header>
 
-        {/* Body */}
+        {/* BODY */}
 
         <div className="overflow-y-auto p-5 sm:p-7">
 
@@ -866,9 +919,9 @@ export default function CVParserModal({ resume, onClose }) {
               </h3>
 
               <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-stone-500">
-                JobNest will extract your resume information
-                and compare your skills, qualifications and
-                languages with the available master records.
+                JobNest will extract and process your skills,
+                qualifications, languages, professional summary
+                and work experience.
               </p>
 
               <div className="mx-auto mt-6 max-w-md rounded-xl border border-stone-200 bg-white p-4 text-left">
@@ -881,7 +934,8 @@ export default function CVParserModal({ resume, onClose }) {
                 </p>
 
                 <p className="mt-1 text-xs text-stone-400">
-                  Resume ID: {formatValue(resume?.resume_id)}
+                  Resume ID:{" "}
+                  {formatValue(resume?.resume_id)}
                 </p>
               </div>
 
@@ -941,7 +995,7 @@ export default function CVParserModal({ resume, onClose }) {
                 {errorMessage}
               </p>
 
-              {parserData && (
+              {parserCompleted && (
                 <p className="mt-3 text-xs text-stone-500">
                   Parser completed successfully, but the
                   processing step failed. You can retry.
@@ -954,6 +1008,7 @@ export default function CVParserModal({ resume, onClose }) {
                   onClick={() => {
                     setStatus("idle");
                     setErrorMessage("");
+                    setParserCompleted(false);
                   }}
                   className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-100"
                 >
@@ -976,7 +1031,6 @@ export default function CVParserModal({ resume, onClose }) {
           {status === "success" && processedData && (
             <ProcessedResults
               data={processedData}
-              parserData={parserData}
               onClose={onClose}
               onReparse={handleParseCV}
             />
