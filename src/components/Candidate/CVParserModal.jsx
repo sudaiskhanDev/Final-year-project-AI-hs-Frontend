@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000"
@@ -8,9 +9,17 @@ const API_BASE_URL = (
 
 const PARSER_API = `${API_BASE_URL}/api/ai/parse-cv`;
 const PROCESSING_API = `${API_BASE_URL}/api/dashboards/candidate/cv-processing/`;
+const CONFIRM_API = `${API_BASE_URL}/api/dashboards/candidate/cv-processing/confirm/`;
+
+const PROFICIENCY_OPTIONS = [
+  { value: "basic", label: "Basic" },
+  { value: "intermediate", label: "Intermediate" },
+  { value: "fluent", label: "Fluent" },
+  { value: "native", label: "Native" },
+];
 
 // ============================================================
-// HELPERS
+// GENERAL HELPERS
 // ============================================================
 
 function formatValue(value) {
@@ -73,17 +82,11 @@ function getTextValue(value) {
 }
 
 function getArray(value) {
-  if (Array.isArray(value)) {
-    return value;
-  }
+  if (Array.isArray(value)) return value;
 
-  if (Array.isArray(value?.content)) {
-    return value.content;
-  }
+  if (Array.isArray(value?.content)) return value.content;
 
-  if (Array.isArray(value?.items)) {
-    return value.items;
-  }
+  if (Array.isArray(value?.items)) return value.items;
 
   return [];
 }
@@ -118,9 +121,7 @@ function formatLocation(value) {
     return getTextValue(value) || "Not extracted";
   }
 
-  if (value.raw) {
-    return value.raw;
-  }
+  if (value.raw) return value.raw;
 
   const parts = [
     value.address,
@@ -143,6 +144,270 @@ function formatDate(value) {
   }
 
   return String(value);
+}
+
+function normalizeKey(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function normalizeProficiency(value) {
+  const normalized = normalizeKey(value);
+
+  const aliases = {
+    basic: "basic",
+    beginner: "basic",
+    elementary: "basic",
+
+    intermediate: "intermediate",
+    conversational: "intermediate",
+
+    fluent: "fluent",
+    advanced: "fluent",
+    proficient: "fluent",
+    professional: "fluent",
+
+    native: "native",
+    "native or bilingual": "native",
+    "mother tongue": "native",
+  };
+
+  return aliases[normalized] || "";
+}
+
+function mergeMasterOptions(allOptions, suggestionOptions = []) {
+  const result = [];
+  const seen = new Set();
+
+  [...getArray(allOptions), ...getArray(suggestionOptions)].forEach(
+    (item) => {
+      if (!item || item.id === undefined || item.id === null) return;
+
+      const id = Number(item.id);
+
+      if (!Number.isInteger(id) || id <= 0 || seen.has(id)) return;
+
+      seen.add(id);
+
+      result.push({
+        id,
+        name: String(item.name || ""),
+      });
+    }
+  );
+
+  return result;
+}
+
+function getSuggestionsForRawValue(suggestions, rawValue) {
+  return getArray(suggestions).find(
+    (item) => normalizeKey(item.raw_value) === normalizeKey(rawValue)
+  );
+}
+
+// ============================================================
+// INITIAL REVIEW DATA
+// ============================================================
+
+function getParsedLanguageDetails(parserData, languageName) {
+  const languages = getArray(parserData?.languages);
+
+  return (
+    languages.find((item) => {
+      const name =
+        typeof item === "string"
+          ? item
+          : item?.language || item?.name;
+
+      return normalizeKey(name) === normalizeKey(languageName);
+    }) || null
+  );
+}
+
+function createInitialReviewData(processedData, parserData) {
+  const matchedSkills = getArray(processedData?.skills?.matched);
+  const matchedQualifications = getArray(
+    processedData?.qualifications?.matched
+  );
+  const matchedLanguages = getArray(processedData?.languages?.matched);
+
+  const unmatchedSkills = getArray(processedData?.skills?.unmatched);
+  const unmatchedQualifications = getArray(
+    processedData?.qualifications?.unmatched
+  );
+  const unmatchedLanguages = getArray(
+    processedData?.languages?.unmatched
+  );
+
+  const selectedLanguages = matchedLanguages.map((item) => {
+    const details = getArray(item.proficiency_details)[0] || {};
+
+    return {
+      lang_id: Number(item.id),
+      name: item.name,
+      proficiency_lvl:
+        details.proficiency_lvl ||
+        normalizeProficiency(details.raw_proficiency),
+      selected: true,
+    };
+  });
+
+  const unmatchedLanguageSelections = {};
+
+  unmatchedLanguages.forEach((rawValue) => {
+    const parsedLanguage = getParsedLanguageDetails(
+      parserData,
+      rawValue
+    );
+
+    const rawProficiency =
+      typeof parsedLanguage === "object"
+        ? parsedLanguage.proficiency || parsedLanguage.level || ""
+        : "";
+
+    unmatchedLanguageSelections[rawValue] = {
+      lang_id: "",
+      proficiency_lvl: normalizeProficiency(rawProficiency),
+    };
+  });
+
+  const experiences = getArray(processedData?.experience).map(
+    (item, index) => ({
+      ...item,
+      index,
+      selected: Boolean(item.is_valid),
+      company_name: item.company_name || "",
+      designation: item.designation || "",
+      start_date: item.start_date || "",
+      end_date: item.end_date || "",
+      is_current: Boolean(item.is_current || !item.end_date),
+    })
+  );
+
+  return {
+    selectedSkillIds: matchedSkills.map((item) => Number(item.id)),
+
+    selectedQualificationIds: matchedQualifications.map(
+      (item) => Number(item.id)
+    ),
+
+    unmatchedSkillSelections: Object.fromEntries(
+      unmatchedSkills.map((item) => [item, ""])
+    ),
+
+    unmatchedQualificationSelections: Object.fromEntries(
+      unmatchedQualifications.map((item) => [item, ""])
+    ),
+
+    selectedLanguages,
+
+    unmatchedLanguageSelections,
+
+    experiences,
+
+    professionalSummary: processedData?.summary || "",
+  };
+}
+
+// ============================================================
+// CONFIRMATION PAYLOAD
+// ============================================================
+
+function buildConfirmationPayload(reviewData) {
+  const skillIds = new Set(
+    reviewData.selectedSkillIds.map(Number)
+  );
+
+  Object.values(reviewData.unmatchedSkillSelections).forEach(
+    (value) => {
+      if (value) skillIds.add(Number(value));
+    }
+  );
+
+  const qualificationIds = new Set(
+    reviewData.selectedQualificationIds.map(Number)
+  );
+
+  Object.values(
+    reviewData.unmatchedQualificationSelections
+  ).forEach((value) => {
+    if (value) qualificationIds.add(Number(value));
+  });
+
+  const languageMap = new Map();
+
+  reviewData.selectedLanguages
+    .filter((item) => item.selected)
+    .forEach((item) => {
+      languageMap.set(Number(item.lang_id), {
+        lang_id: Number(item.lang_id),
+        proficiency_lvl: item.proficiency_lvl,
+      });
+    });
+
+  Object.values(
+    reviewData.unmatchedLanguageSelections
+  ).forEach((item) => {
+    if (!item.lang_id) return;
+
+    const languageId = Number(item.lang_id);
+
+    if (!languageMap.has(languageId)) {
+      languageMap.set(languageId, {
+        lang_id: languageId,
+        proficiency_lvl: item.proficiency_lvl,
+      });
+    }
+  });
+
+  const languages = Array.from(languageMap.values());
+
+  for (const item of languages) {
+    if (!PROFICIENCY_OPTIONS.some(
+      (option) => option.value === item.proficiency_lvl
+    )) {
+      throw new Error(
+        "Please select a valid proficiency level for every selected language."
+      );
+    }
+  }
+
+  const experiences = reviewData.experiences
+    .filter((item) => item.selected)
+    .map((item, index) => {
+      const companyName = String(
+        item.company_name || ""
+      ).trim();
+
+      const designation = String(
+        item.designation || ""
+      ).trim();
+
+      if (!companyName || !designation || !item.start_date) {
+        throw new Error(
+          `Please complete the company, designation and start date in selected experience record ${index + 1}.`
+        );
+      }
+
+      return {
+        company_name: companyName,
+        designation,
+        start_date: item.start_date,
+        end_date: item.is_current
+          ? null
+          : item.end_date || null,
+        is_valid: true,
+      };
+    });
+
+  return {
+    skills: Array.from(skillIds),
+    qualifications: Array.from(qualificationIds),
+    languages,
+    experience: experiences,
+    professional_summary: String(
+      reviewData.professionalSummary || ""
+    ).trim(),
+  };
 }
 
 // ============================================================
@@ -226,6 +491,121 @@ function StatusBanner({
   );
 }
 
+function ReviewCheckbox({ checked, onChange, children }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3">
+      <input
+        type="checkbox"
+        checked={Boolean(checked)}
+        onChange={(event) => onChange(event.target.checked)}
+        className="mt-1 h-4 w-4 accent-[#281E1C]"
+      />
+
+      <span className="min-w-0 flex-1">
+        {children}
+      </span>
+    </label>
+  );
+}
+
+function SearchableMasterSelect({
+  options,
+  selectedId,
+  onSelect,
+  placeholder = "Search existing master records...",
+}) {
+  const selectedOption = options.find(
+    (item) => String(item.id) === String(selectedId)
+  );
+
+  const [query, setQuery] = useState(
+    selectedOption?.name || ""
+  );
+
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    setQuery(selectedOption?.name || "");
+  }, [selectedOption?.id, selectedOption?.name]);
+
+  const filteredOptions = options
+    .filter((item) =>
+      item.name.toLowerCase().includes(query.toLowerCase())
+    )
+    .slice(0, 10);
+
+  return (
+    <div className="relative">
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={query}
+          placeholder={
+            options.length ? placeholder : "No master options available"
+          }
+          disabled={options.length === 0}
+          onFocus={() => setOpen(true)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            onSelect(null);
+            setOpen(true);
+          }}
+          className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-800 outline-none focus:border-stone-500 disabled:bg-stone-100"
+        />
+
+        {selectedId && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              onSelect(null);
+              setOpen(false);
+            }}
+            className="rounded-xl border border-stone-300 px-3 text-sm text-stone-600 hover:bg-stone-100"
+            aria-label="Clear selection"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
+      {open && options.length > 0 && (
+        <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-xl border border-stone-200 bg-white p-1 shadow-xl">
+          {filteredOptions.length ? (
+            filteredOptions.map((option) => (
+              <button
+                type="button"
+                key={option.id}
+                onClick={() => {
+                  setQuery(option.name);
+                  onSelect(option);
+                  setOpen(false);
+                }}
+                className="block w-full rounded-lg px-3 py-2 text-left text-sm text-stone-700 hover:bg-stone-100"
+              >
+                {option.name}
+              </button>
+            ))
+          ) : (
+            <p className="px-3 py-3 text-xs text-stone-400">
+              No matching master record found.
+            </p>
+          )}
+        </div>
+      )}
+
+      {open && (
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-20 cursor-default"
+          aria-label="Close dropdown"
+        />
+      )}
+    </div>
+  );
+}
+
 // ============================================================
 // PERSONAL INFORMATION
 // ============================================================
@@ -275,10 +655,7 @@ function ExtractedProfile({ parserData }) {
             />
 
             <div>
-              <InfoField
-                label="Other Links - Verify"
-                value={null}
-              />
+              <InfoField label="Other Links - Verify" value={null} />
 
               <StringList
                 items={getDisplayItems(links.other)}
@@ -301,7 +678,7 @@ function ExtractedProfile({ parserData }) {
 }
 
 // ============================================================
-// PROFESSIONAL SUMMARY
+// PROFESSIONAL SUMMARY - PARSER VIEW
 // ============================================================
 
 function ProfessionalSummary({ summary }) {
@@ -319,7 +696,7 @@ function ProfessionalSummary({ summary }) {
 }
 
 // ============================================================
-// SKILLS
+// SKILLS - PARSER VIEW
 // ============================================================
 
 function SkillsSection({ skills }) {
@@ -329,55 +706,53 @@ function SkillsSection({ skills }) {
   const allSkills = getDisplayItems(skills?.all_skills);
 
   return (
-    <div className="space-y-5">
-      <Section title="Extracted Skills">
-        <div className="space-y-5">
-          <div>
-            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
-              Technical Skills ({technicalSkills.length})
-            </h4>
+    <Section title="Extracted Skills">
+      <div className="space-y-5">
+        <div>
+          <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
+            Technical Skills ({technicalSkills.length})
+          </h4>
 
-            <StringList
-              items={technicalSkills}
-              emptyMessage="No technical skills extracted."
-            />
-          </div>
-
-          <div className="border-t border-stone-100 pt-4">
-            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
-              Soft Skills ({softSkills.length})
-            </h4>
-
-            <StringList
-              items={softSkills}
-              emptyMessage="No soft skills extracted."
-            />
-          </div>
-
-          <div className="border-t border-stone-100 pt-4">
-            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
-              Tools & Technologies ({tools.length})
-            </h4>
-
-            <StringList
-              items={tools}
-              emptyMessage="No tools or technologies extracted."
-            />
-          </div>
-
-          <div className="border-t border-stone-100 pt-4">
-            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
-              All Extracted Skills ({allSkills.length})
-            </h4>
-
-            <StringList
-              items={allSkills}
-              emptyMessage="No combined skills extracted."
-            />
-          </div>
+          <StringList
+            items={technicalSkills}
+            emptyMessage="No technical skills extracted."
+          />
         </div>
-      </Section>
-    </div>
+
+        <div className="border-t border-stone-100 pt-4">
+          <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
+            Soft Skills ({softSkills.length})
+          </h4>
+
+          <StringList
+            items={softSkills}
+            emptyMessage="No soft skills extracted."
+          />
+        </div>
+
+        <div className="border-t border-stone-100 pt-4">
+          <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
+            Tools & Technologies ({tools.length})
+          </h4>
+
+          <StringList
+            items={tools}
+            emptyMessage="No tools or technologies extracted."
+          />
+        </div>
+
+        <div className="border-t border-stone-100 pt-4">
+          <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
+            All Extracted Skills ({allSkills.length})
+          </h4>
+
+          <StringList
+            items={allSkills}
+            emptyMessage="No combined skills extracted."
+          />
+        </div>
+      </div>
+    </Section>
   );
 }
 
@@ -398,10 +773,7 @@ function EducationSection({ items }) {
     <Section title="Qualifications & Education">
       <div className="space-y-3">
         {items.map((item, index) => (
-          <div
-            key={index}
-            className="rounded-xl bg-stone-50 p-4"
-          >
+          <div key={index} className="rounded-xl bg-stone-50 p-4">
             <h4 className="text-sm font-semibold text-stone-900">
               {[item.degree, item.field_of_study]
                 .filter(Boolean)
@@ -440,7 +812,7 @@ function EducationSection({ items }) {
 }
 
 // ============================================================
-// LANGUAGES
+// LANGUAGES - PARSER VIEW
 // ============================================================
 
 function LanguagesSection({ items }) {
@@ -456,20 +828,11 @@ function LanguagesSection({ items }) {
     <Section title="Languages">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {items.map((item, index) => (
-          <div
-            key={index}
-            className="rounded-xl bg-stone-50 p-4"
-          >
-            <InfoField
-              label="Language"
-              value={item.language}
-            />
+          <div key={index} className="rounded-xl bg-stone-50 p-4">
+            <InfoField label="Language" value={item.language} />
 
             <div className="mt-3">
-              <InfoField
-                label="Proficiency"
-                value={item.proficiency}
-              />
+              <InfoField label="Proficiency" value={item.proficiency} />
             </div>
           </div>
         ))}
@@ -479,7 +842,7 @@ function LanguagesSection({ items }) {
 }
 
 // ============================================================
-// WORK EXPERIENCE
+// EXPERIENCE - PARSER VIEW
 // ============================================================
 
 function ExperienceSection({ items }) {
@@ -495,10 +858,7 @@ function ExperienceSection({ items }) {
     <Section title="Work Experience">
       <div className="space-y-4">
         {items.map((item, index) => (
-          <div
-            key={index}
-            className="rounded-xl bg-stone-50 p-4"
-          >
+          <div key={index} className="rounded-xl bg-stone-50 p-4">
             <div>
               <h4 className="text-sm font-semibold text-stone-900">
                 {item.job_title || item.position || "Job title not extracted"}
@@ -510,20 +870,9 @@ function ExperienceSection({ items }) {
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <InfoField
-                label="Start Date"
-                value={item.start_date}
-              />
-
-              <InfoField
-                label="End Date"
-                value={formatDate(item.end_date)}
-              />
-
-              <InfoField
-                label="Location"
-                value={item.location}
-              />
+              <InfoField label="Start Date" value={item.start_date} />
+              <InfoField label="End Date" value={formatDate(item.end_date)} />
+              <InfoField label="Location" value={item.location} />
 
               <InfoField
                 label="Duration"
@@ -615,10 +964,7 @@ function ProjectsSection({ items }) {
     <Section title="Projects">
       <div className="space-y-3">
         {items.map((item, index) => (
-          <div
-            key={index}
-            className="rounded-xl bg-stone-50 p-4"
-          >
+          <div key={index} className="rounded-xl bg-stone-50 p-4">
             <h4 className="text-sm font-semibold text-stone-900">
               {item.name || "Project name not extracted"}
             </h4>
@@ -664,10 +1010,7 @@ function CertificationsSection({ items }) {
     <Section title="Certifications">
       <div className="space-y-3">
         {items.map((item, index) => (
-          <div
-            key={index}
-            className="rounded-xl bg-stone-50 p-4"
-          >
+          <div key={index} className="rounded-xl bg-stone-50 p-4">
             <h4 className="text-sm font-semibold text-stone-900">
               {item.name || "Certification name not extracted"}
             </h4>
@@ -681,10 +1024,7 @@ function CertificationsSection({ items }) {
 
             {item.url && (
               <div className="mt-3">
-                <InfoField
-                  label="URL - Verify"
-                  value={item.url}
-                />
+                <InfoField label="URL - Verify" value={item.url} />
               </div>
             )}
           </div>
@@ -704,21 +1044,9 @@ function ParserMetadata({ metadata }) {
   return (
     <Section title="Parser Information">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <InfoField
-          label="Parser Version"
-          value={metadata.parser_version}
-        />
-
-        <InfoField
-          label="File Type"
-          value={metadata.file_type}
-        />
-
-        <InfoField
-          label="Page Count"
-          value={metadata.page_count}
-        />
-
+        <InfoField label="Parser Version" value={metadata.parser_version} />
+        <InfoField label="File Type" value={metadata.file_type} />
+        <InfoField label="Page Count" value={metadata.page_count} />
         <InfoField
           label="OCR Used"
           value={metadata.ocr_used ? "Yes" : "No"}
@@ -767,27 +1095,168 @@ function ParserMetadata({ metadata }) {
 }
 
 // ============================================================
-// STEP 2: MATCHING UI
+// MATCHED AND UNMATCHED MASTER RECORDS
 // ============================================================
 
-function MatchingStep({
-  status,
-  data,
-  error,
-  onMatch,
+function MasterSelectionGroup({
+  title,
+  matched,
+  unmatched,
+  options,
+  suggestions,
+  selectedIds,
+  unmatchedSelections,
+  onToggleMatched,
+  onMapUnmatched,
 }) {
+  const safeMatched = getArray(matched);
+  const safeUnmatched = getArray(unmatched);
+  const safeSuggestions = getArray(suggestions);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-semibold text-stone-900">
+          {title}
+        </h4>
+
+        <span className="text-xs text-stone-500">
+          {safeMatched.length} matched / {safeUnmatched.length} unmatched
+        </span>
+      </div>
+
+      {/* MATCHED RECORDS */}
+
+      <div className="rounded-xl border border-stone-200 p-4">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
+          Matched Records
+        </p>
+
+        {safeMatched.length ? (
+          <div className="space-y-3">
+            {safeMatched.map((item) => {
+              const id = Number(item.id);
+              const isSelected = selectedIds.includes(id);
+
+              return (
+                <ReviewCheckbox
+                  key={id}
+                  checked={isSelected}
+                  onChange={() => onToggleMatched(id)}
+                >
+                  <div>
+                    <p className="text-sm font-medium text-stone-800">
+                      {item.name}
+                    </p>
+
+                    <p className="mt-1 text-xs text-stone-400">
+                      Master ID: {id} · {item.match_type || "matched"}
+                    </p>
+
+                    {item.matched_raw_values?.length > 0 && (
+                      <p className="mt-1 text-xs text-stone-500">
+                        Extracted as: {item.matched_raw_values.join(", ")}
+                      </p>
+                    )}
+                  </div>
+                </ReviewCheckbox>
+              );
+            })}
+          </div>
+        ) : (
+          <EmptyState message="No matched records." />
+        )}
+      </div>
+
+      {/* UNMATCHED RECORDS */}
+
+      <div className="rounded-xl border border-stone-200 p-4">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
+          Unmatched Records
+        </p>
+
+        {safeUnmatched.length ? (
+          <div className="space-y-4">
+            {safeUnmatched.map((rawValue, index) => {
+              const suggestion = getSuggestionsForRawValue(
+                safeSuggestions,
+                rawValue
+              );
+
+              const suggestionOptions = getArray(
+                suggestion?.suggestions
+              );
+
+              const availableOptions = mergeMasterOptions(
+                options,
+                suggestionOptions
+              );
+
+              const selectedId =
+                unmatchedSelections[rawValue] || "";
+
+              return (
+                <div
+                  key={`${rawValue}-${index}`}
+                  className="border-b border-stone-100 pb-4 last:border-0 last:pb-0"
+                >
+                  <p className="mb-2 text-sm font-medium text-stone-800">
+                    {rawValue}
+                  </p>
+
+                  {suggestionOptions.length > 0 && (
+                    <p className="mb-2 text-xs text-amber-700">
+                      Suggested matches:{" "}
+                      {suggestionOptions
+                        .map((item) => item.name)
+                        .join(", ")}
+                    </p>
+                  )}
+
+                  <SearchableMasterSelect
+                    options={availableOptions}
+                    selectedId={selectedId}
+                    onSelect={(option) =>
+                      onMapUnmatched(
+                        rawValue,
+                        option ? option.id : ""
+                      )
+                    }
+                  />
+
+                  <p className="mt-2 text-xs text-stone-400">
+                    Select an existing master record or leave empty to skip
+                    this entry.
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <EmptyState message="All extracted entries were matched." />
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// STEP 2: MATCHING SUMMARY
+// ============================================================
+
+function MatchingStep({ status, data, error, onMatch }) {
+  const processed = data?.data || {};
+  const summary = processed.processing_summary || {};
+
   return (
     <Section title="Step 2 — Match with JobNest">
       <div className="space-y-4">
-
-        {/* MATCHING NOT STARTED */}
-
         {status === "idle" && (
           <>
             <StatusBanner
               variant="warning"
               title="Matching Not Started"
-              description="Your extracted CV information is ready. Start matching to compare skills, qualifications and languages with JobNest master records."
+              description="Your extracted CV information is ready. Start matching it against JobNest master records."
             />
 
             <button
@@ -800,8 +1269,6 @@ function MatchingStep({
           </>
         )}
 
-        {/* MATCHING LOADING */}
-
         {status === "loading" && (
           <div className="flex flex-col items-center rounded-xl bg-stone-50 py-10 text-center">
             <div className="h-10 w-10 animate-spin rounded-full border-4 border-stone-200 border-t-[#C83214]" />
@@ -813,14 +1280,8 @@ function MatchingStep({
             <p className="mt-2 text-sm text-stone-500">
               Comparing extracted information with JobNest master records.
             </p>
-
-            <p className="mt-2 text-xs text-stone-400">
-              Please do not close this window.
-            </p>
           </div>
         )}
-
-        {/* MATCHING ERROR */}
 
         {status === "error" && (
           <>
@@ -840,8 +1301,6 @@ function MatchingStep({
           </>
         )}
 
-        {/* MATCHING SUCCESS */}
-
         {status === "success" && (
           <>
             <StatusBanner
@@ -850,31 +1309,752 @@ function MatchingStep({
               description="Your extracted information has been compared with JobNest master records."
             />
 
-            <div className="rounded-xl border border-stone-200 bg-stone-50 p-4">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h4 className="text-sm font-semibold text-stone-800">
-                  Matching API Response
-                </h4>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                {
+                  label: "Skills Matched",
+                  value: summary.skills?.matched ?? 0,
+                },
+                {
+                  label: "Qualifications",
+                  value: summary.qualifications?.matched ?? 0,
+                },
+                {
+                  label: "Languages",
+                  value: summary.languages?.matched ?? 0,
+                },
+                {
+                  label: "Valid Experience",
+                  value: summary.experience?.valid ?? 0,
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-xl bg-stone-50 p-4"
+                >
+                  <p className="text-xs text-stone-500">
+                    {item.label}
+                  </p>
 
-                <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-800">
-                  Completed
-                </span>
-              </div>
-
-              <pre className="max-h-[500px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-white p-4 text-xs leading-6 text-stone-700">
-                {JSON.stringify(data, null, 2)}
-              </pre>
+                  <p className="mt-2 text-2xl font-semibold text-stone-900">
+                    {item.value}
+                  </p>
+                </div>
+              ))}
             </div>
 
-            <p className="text-xs leading-5 text-stone-500">
-              Review the matching results before proceeding to the
-              confirmation and database-saving step.
-            </p>
+            <details className="rounded-xl border border-stone-200 p-4">
+              <summary className="cursor-pointer text-sm font-medium text-stone-700">
+                View detailed matching API response
+              </summary>
+
+              <pre className="mt-4 max-h-[400px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-stone-50 p-4 text-xs leading-6 text-stone-700">
+                {JSON.stringify(data, null, 2)}
+              </pre>
+            </details>
           </>
         )}
-
       </div>
     </Section>
+  );
+}
+
+// ============================================================
+// STEP 3: SKILLS REVIEW
+// ============================================================
+
+function SkillsReview({
+  processed,
+  review,
+  onChange,
+}) {
+  const toggleMatched = (id) => {
+    const selected = review.selectedSkillIds.includes(id);
+
+    onChange({
+      ...review,
+      selectedSkillIds: selected
+        ? review.selectedSkillIds.filter((item) => item !== id)
+        : [...review.selectedSkillIds, id],
+    });
+  };
+
+  const mapUnmatched = (rawValue, id) => {
+    onChange({
+      ...review,
+      unmatchedSkillSelections: {
+        ...review.unmatchedSkillSelections,
+        [rawValue]: id,
+      },
+    });
+  };
+
+  const options = getArray(
+    processed.master_options?.skills
+  );
+
+  return (
+    <Section title="Skills Review">
+      <MasterSelectionGroup
+        title="Skills"
+        matched={processed.skills?.matched}
+        unmatched={processed.skills?.unmatched}
+        suggestions={processed.skills?.suggestions}
+        options={options}
+        selectedIds={review.selectedSkillIds}
+        unmatchedSelections={review.unmatchedSkillSelections}
+        onToggleMatched={toggleMatched}
+        onMapUnmatched={mapUnmatched}
+      />
+    </Section>
+  );
+}
+
+// ============================================================
+// STEP 3: QUALIFICATIONS REVIEW
+// ============================================================
+
+function QualificationsReview({
+  processed,
+  review,
+  onChange,
+}) {
+  const toggleMatched = (id) => {
+    const selected = review.selectedQualificationIds.includes(id);
+
+    onChange({
+      ...review,
+      selectedQualificationIds: selected
+        ? review.selectedQualificationIds.filter(
+            (item) => item !== id
+          )
+        : [...review.selectedQualificationIds, id],
+    });
+  };
+
+  const mapUnmatched = (rawValue, id) => {
+    onChange({
+      ...review,
+      unmatchedQualificationSelections: {
+        ...review.unmatchedQualificationSelections,
+        [rawValue]: id,
+      },
+    });
+  };
+
+  const options = getArray(
+    processed.master_options?.qualifications
+  );
+
+  return (
+    <Section title="Qualifications Review">
+      <MasterSelectionGroup
+        title="Qualifications"
+        matched={processed.qualifications?.matched}
+        unmatched={processed.qualifications?.unmatched}
+        suggestions={processed.qualifications?.suggestions}
+        options={options}
+        selectedIds={review.selectedQualificationIds}
+        unmatchedSelections={review.unmatchedQualificationSelections}
+        onToggleMatched={toggleMatched}
+        onMapUnmatched={mapUnmatched}
+      />
+    </Section>
+  );
+}
+
+// ============================================================
+// STEP 3: LANGUAGES REVIEW
+// ============================================================
+
+function LanguagesReview({
+  processed,
+  review,
+  onChange,
+}) {
+  const matched = getArray(processed.languages?.matched);
+  const unmatched = getArray(processed.languages?.unmatched);
+
+  const options = getArray(
+    processed.master_options?.languages
+  );
+
+  const updateMatchedLanguage = (langId, changes) => {
+    onChange({
+      ...review,
+      selectedLanguages: review.selectedLanguages.map((item) =>
+        item.lang_id === langId
+          ? { ...item, ...changes }
+          : item
+      ),
+    });
+  };
+
+  const updateUnmatchedLanguage = (rawValue, changes) => {
+    onChange({
+      ...review,
+      unmatchedLanguageSelections: {
+        ...review.unmatchedLanguageSelections,
+        [rawValue]: {
+          ...review.unmatchedLanguageSelections[rawValue],
+          ...changes,
+        },
+      },
+    });
+  };
+
+  return (
+    <Section title="Languages Review">
+      <div className="space-y-5">
+        <div>
+          <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
+            Matched Languages
+          </h4>
+
+          {matched.length ? (
+            <div className="space-y-3">
+              {matched.map((item) => {
+                const langId = Number(item.id);
+
+                const selectedLanguage =
+                  review.selectedLanguages.find(
+                    (language) => language.lang_id === langId
+                  );
+
+                if (!selectedLanguage) return null;
+
+                return (
+                  <div
+                    key={langId}
+                    className="rounded-xl border border-stone-200 p-4"
+                  >
+                    <ReviewCheckbox
+                      checked={selectedLanguage.selected}
+                      onChange={(checked) =>
+                        updateMatchedLanguage(langId, {
+                          selected: checked,
+                        })
+                      }
+                    >
+                      <div>
+                        <p className="text-sm font-medium text-stone-800">
+                          {item.name}
+                        </p>
+
+                        <p className="mt-1 text-xs text-stone-400">
+                          Master ID: {langId} · {item.match_type}
+                        </p>
+                      </div>
+                    </ReviewCheckbox>
+
+                    {selectedLanguage.selected && (
+                      <div className="mt-4">
+                        <label className="mb-2 block text-xs font-medium text-stone-500">
+                          Proficiency
+                        </label>
+
+                        <select
+                          value={selectedLanguage.proficiency_lvl}
+                          onChange={(event) =>
+                            updateMatchedLanguage(langId, {
+                              proficiency_lvl: event.target.value,
+                            })
+                          }
+                          className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-700 outline-none focus:border-stone-500"
+                        >
+                          <option value="">Select proficiency</option>
+
+                          {PROFICIENCY_OPTIONS.map((option) => (
+                            <option
+                              key={option.value}
+                              value={option.value}
+                            >
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState message="No matched languages." />
+          )}
+        </div>
+
+        <div className="border-t border-stone-100 pt-4">
+          <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-400">
+            Unmatched Languages
+          </h4>
+
+          {unmatched.length ? (
+            <div className="space-y-4">
+              {unmatched.map((rawValue, index) => {
+                const selection =
+                  review.unmatchedLanguageSelections[rawValue] || {};
+
+                const suggestion = getSuggestionsForRawValue(
+                  processed.languages?.suggestions,
+                  rawValue
+                );
+
+                const availableOptions = mergeMasterOptions(
+                  options,
+                  suggestion?.suggestions
+                );
+
+                return (
+                  <div
+                    key={`${rawValue}-${index}`}
+                    className="rounded-xl border border-stone-200 p-4"
+                  >
+                    <p className="mb-3 text-sm font-medium text-stone-800">
+                      {rawValue}
+                    </p>
+
+                    <SearchableMasterSelect
+                      options={availableOptions}
+                      selectedId={selection.lang_id}
+                      onSelect={(option) =>
+                        updateUnmatchedLanguage(rawValue, {
+                          lang_id: option ? option.id : "",
+                        })
+                      }
+                    />
+
+                    <div className="mt-4">
+                      <label className="mb-2 block text-xs font-medium text-stone-500">
+                        Proficiency
+                      </label>
+
+                      <select
+                        value={selection.proficiency_lvl || ""}
+                        onChange={(event) =>
+                          updateUnmatchedLanguage(rawValue, {
+                            proficiency_lvl: event.target.value,
+                          })
+                        }
+                        className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-700 outline-none focus:border-stone-500"
+                      >
+                        <option value="">Select proficiency</option>
+
+                        {PROFICIENCY_OPTIONS.map((option) => (
+                          <option
+                            key={option.value}
+                            value={option.value}
+                          >
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <p className="mt-2 text-xs text-stone-400">
+                      Select an existing language and proficiency, or
+                      leave this entry unselected to skip it.
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState message="All extracted languages were matched." />
+          )}
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+// ============================================================
+// STEP 3: EXPERIENCE REVIEW
+// ============================================================
+
+function ExperienceReview({ review, onChange }) {
+  const updateExperience = (index, changes) => {
+    onChange({
+      ...review,
+      experiences: review.experiences.map((item, itemIndex) =>
+        itemIndex === index
+          ? { ...item, ...changes }
+          : item
+      ),
+    });
+  };
+
+  const selectedCount = review.experiences.filter(
+    (item) => item.selected
+  ).length;
+
+  return (
+    <Section title="Work Experience Review">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <p className="text-xs text-stone-500">
+          Review and edit the records you want to save.
+        </p>
+
+        <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-700">
+          {selectedCount} selected
+        </span>
+      </div>
+
+      {review.experiences.length ? (
+        <div className="space-y-4">
+          {review.experiences.map((item, index) => (
+            <div
+              key={index}
+              className="rounded-xl border border-stone-200 p-4"
+            >
+              <ReviewCheckbox
+                checked={item.selected}
+                onChange={(checked) =>
+                  updateExperience(index, {
+                    selected: checked,
+                  })
+                }
+              >
+                <div>
+                  <p className="text-sm font-semibold text-stone-800">
+                    {item.designation || "Designation not extracted"}
+                  </p>
+
+                  <p className="mt-1 text-xs text-stone-500">
+                    {item.company_name || "Company not extracted"}
+                  </p>
+                </div>
+              </ReviewCheckbox>
+
+              {item.validation_errors?.length > 0 && (
+                <div className="mt-3 rounded-lg bg-amber-50 p-3">
+                  <p className="text-xs font-semibold text-amber-800">
+                    Review required
+                  </p>
+
+                  {item.validation_errors.map((error, errorIndex) => (
+                    <p
+                      key={errorIndex}
+                      className="mt-1 text-xs text-amber-700"
+                    >
+                      {error}
+                    </p>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-2 block text-xs font-medium text-stone-500">
+                    Company Name
+                  </label>
+
+                  <input
+                    type="text"
+                    value={item.company_name}
+                    onChange={(event) =>
+                      updateExperience(index, {
+                        company_name: event.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-stone-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-xs font-medium text-stone-500">
+                    Designation
+                  </label>
+
+                  <input
+                    type="text"
+                    value={item.designation}
+                    onChange={(event) =>
+                      updateExperience(index, {
+                        designation: event.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-stone-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-xs font-medium text-stone-500">
+                    Start Date
+                  </label>
+
+                  <input
+                    type="date"
+                    value={item.start_date || ""}
+                    onChange={(event) =>
+                      updateExperience(index, {
+                        start_date: event.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-stone-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-xs font-medium text-stone-500">
+                    End Date
+                  </label>
+
+                  <input
+                    type="date"
+                    value={item.is_current ? "" : item.end_date || ""}
+                    disabled={item.is_current}
+                    onChange={(event) =>
+                      updateExperience(index, {
+                        end_date: event.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-stone-500 disabled:bg-stone-100"
+                  />
+                </div>
+              </div>
+
+              <label className="mt-4 flex items-center gap-2 text-sm text-stone-600">
+                <input
+                  type="checkbox"
+                  checked={item.is_current}
+                  onChange={(event) =>
+                    updateExperience(index, {
+                      is_current: event.target.checked,
+                      end_date: event.target.checked
+                        ? ""
+                        : item.end_date,
+                    })
+                  }
+                  className="h-4 w-4 accent-[#281E1C]"
+                />
+
+                I currently work here
+              </label>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <EmptyState message="No experience records extracted." />
+      )}
+    </Section>
+  );
+}
+
+// ============================================================
+// STEP 3: PROFESSIONAL SUMMARY REVIEW
+// ============================================================
+
+function SummaryReview({ review, onChange }) {
+  return (
+    <Section title="Professional Summary Review">
+      <p className="mb-3 text-xs leading-5 text-stone-500">
+        You can edit your extracted summary before saving it to your
+        candidate profile.
+      </p>
+
+      <textarea
+        rows={6}
+        value={review.professionalSummary}
+        onChange={(event) =>
+          onChange({
+            ...review,
+            professionalSummary: event.target.value,
+          })
+        }
+        placeholder="Enter your professional summary..."
+        className="w-full resize-y rounded-xl border border-stone-300 bg-white p-4 text-sm leading-6 text-stone-700 outline-none focus:border-stone-500"
+      />
+    </Section>
+  );
+}
+
+// ============================================================
+// STEP 3: REVIEW AND CONFIRM
+// ============================================================
+
+function ReviewAndConfirmStep({
+  processed,
+  review,
+  onChange,
+  onConfirm,
+  confirmStatus,
+  confirmError,
+  confirmResult,
+}) {
+  if (!review) return null;
+
+  const masterOptionsAvailable = Boolean(
+    processed.master_options &&
+    Array.isArray(processed.master_options.skills) &&
+    Array.isArray(processed.master_options.qualifications) &&
+    Array.isArray(processed.master_options.languages)
+  );
+
+  return (
+    <div className="space-y-5">
+      <Section title="Step 3 — Review & Confirm">
+        <StatusBanner
+          variant="warning"
+          title="Candidate Review Required"
+          description="Matched records are selected by default. Unmatched records will only be included if you map them to an existing master record. Review every section before saving."
+        />
+
+        {!masterOptionsAvailable && (
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <p className="text-sm font-semibold text-amber-800">
+              Master dropdown data is missing
+            </p>
+
+            <p className="mt-1 text-xs leading-5 text-amber-700">
+              Add the master_options section to the matching service
+              response so the searchable dropdown can display all
+              existing Skill, Qualification and Language records.
+            </p>
+          </div>
+        )}
+
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-xl bg-stone-50 p-3">
+            <p className="text-xs text-stone-500">Selected Skills</p>
+            <p className="mt-1 text-xl font-semibold text-stone-900">
+              {review.selectedSkillIds.length}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-stone-50 p-3">
+            <p className="text-xs text-stone-500">
+              Selected Qualifications
+            </p>
+            <p className="mt-1 text-xl font-semibold text-stone-900">
+              {review.selectedQualificationIds.length}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-stone-50 p-3">
+            <p className="text-xs text-stone-500">Selected Languages</p>
+            <p className="mt-1 text-xl font-semibold text-stone-900">
+              {review.selectedLanguages.filter(
+                (item) => item.selected
+              ).length}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-stone-50 p-3">
+            <p className="text-xs text-stone-500">
+              Selected Experience
+            </p>
+            <p className="mt-1 text-xl font-semibold text-stone-900">
+              {review.experiences.filter(
+                (item) => item.selected
+              ).length}
+            </p>
+          </div>
+        </div>
+      </Section>
+
+      <SkillsReview
+        processed={processed}
+        review={review}
+        onChange={onChange}
+      />
+
+      <QualificationsReview
+        processed={processed}
+        review={review}
+        onChange={onChange}
+      />
+
+      <LanguagesReview
+        processed={processed}
+        review={review}
+        onChange={onChange}
+      />
+
+      <ExperienceReview
+        review={review}
+        onChange={onChange}
+      />
+
+      <SummaryReview
+        review={review}
+        onChange={onChange}
+      />
+
+      {confirmStatus === "error" && (
+        <StatusBanner
+          variant="error"
+          title="Saving Failed"
+          description={confirmError}
+        />
+      )}
+
+      {confirmStatus === "success" && (
+        <Section title="Database Saving Result">
+          <StatusBanner
+            variant="success"
+            title="CV Information Saved Successfully"
+            description={confirmResult?.message}
+          />
+
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {Object.entries(
+              confirmResult?.saved || {}
+            ).map(([key, value]) => (
+              <div
+                key={key}
+                className="rounded-xl bg-stone-50 p-3"
+              >
+                <p className="text-xs capitalize text-stone-500">
+                  {key}
+                </p>
+
+                <p className="mt-1 text-xl font-semibold text-stone-900">
+                  {value}
+                </p>
+                <p className="text-xs text-stone-400">New records</p>
+              </div>
+            ))}
+          </div>
+
+          <p className="mt-4 text-xs text-stone-500">
+            Existing records were not duplicated. Your professional
+            summary was{" "}
+            {confirmResult?.professional_summary_updated
+              ? "updated."
+              : "not changed."}
+          </p>
+        </Section>
+      )}
+
+      <div className="rounded-2xl border border-stone-200 bg-white p-5">
+        <p className="text-sm leading-6 text-stone-600">
+          Only the records selected above will be submitted. Unselected
+          unmatched records will be skipped. Projects, certifications,
+          personal information, experience locations and responsibilities
+          are not included in this save operation.
+        </p>
+
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={confirmStatus === "loading"}
+          className="mt-5 w-full rounded-xl bg-[#281E1C] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#44332F] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {confirmStatus === "loading"
+            ? "Saving Candidate Information..."
+            : confirmStatus === "success"
+              ? "Save Again"
+              : "Confirm & Save"}
+        </button>
+
+        {confirmStatus === "loading" && (
+          <p className="mt-3 text-center text-xs text-stone-400">
+            Please do not close this window while saving.
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -890,12 +2070,20 @@ function ParserResults({
   matchingStatus,
   matchingData,
   matchingError,
+  reviewData,
+  onReviewChange,
+  onConfirm,
+  confirmStatus,
+  confirmError,
+  confirmResult,
 }) {
+  const processedData = matchingData?.data;
+
   return (
     <div className="space-y-5">
       <StatusBanner
         title="CV Parsing Completed"
-        description="Your resume information has been extracted. Review the extracted information before proceeding to the matching step."
+        description="Your resume information has been extracted. Review the extracted information before proceeding to matching."
       />
 
       <ExtractedProfile parserData={data} />
@@ -929,13 +2117,19 @@ function ParserResults({
         onMatch={onMatch}
       />
 
-      {/* STEP 3 STATUS */}
+      {/* STEP 3 */}
 
-      <StatusBanner
-        variant="warning"
-        title="Database Saving Not Completed"
-        description="No candidate profile information has been saved or updated. Database saving will happen through a separate confirmation step."
-      />
+      {matchingStatus === "success" && reviewData && (
+        <ReviewAndConfirmStep
+          processed={processedData}
+          review={reviewData}
+          onChange={onReviewChange}
+          onConfirm={onConfirm}
+          confirmStatus={confirmStatus}
+          confirmError={confirmError}
+          confirmResult={confirmResult}
+        />
+      )}
 
       {/* ACTION BUTTONS */}
 
@@ -943,7 +2137,8 @@ function ParserResults({
         <button
           type="button"
           onClick={onReparse}
-          className="rounded-xl border border-stone-300 bg-white px-5 py-3 text-sm font-medium text-stone-700 hover:bg-stone-100"
+          disabled={statusIsBusy(matchingStatus, confirmStatus)}
+          className="rounded-xl border border-stone-300 bg-white px-5 py-3 text-sm font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-50"
         >
           Parse Again
         </button>
@@ -951,12 +2146,20 @@ function ParserResults({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-xl bg-[#281E1C] px-7 py-3 text-sm font-semibold text-white hover:bg-[#44332F]"
+          disabled={confirmStatus === "loading"}
+          className="rounded-xl bg-[#281E1C] px-7 py-3 text-sm font-semibold text-white hover:bg-[#44332F] disabled:opacity-50"
         >
           Close
         </button>
       </div>
     </div>
+  );
+}
+
+function statusIsBusy(matchingStatus, confirmStatus) {
+  return (
+    matchingStatus === "loading" ||
+    confirmStatus === "loading"
   );
 }
 
@@ -968,17 +2171,24 @@ export default function CVParserModal({
   resume,
   onClose,
 }) {
-  // STEP 1 STATES
+  // STEP 1
 
   const [status, setStatus] = useState("idle");
   const [parsedData, setParsedData] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
 
-  // STEP 2 STATES
+  // STEP 2
 
   const [matchingStatus, setMatchingStatus] = useState("idle");
   const [matchingData, setMatchingData] = useState(null);
   const [matchingError, setMatchingError] = useState("");
+
+  // STEP 3
+
+  const [reviewData, setReviewData] = useState(null);
+  const [confirmStatus, setConfirmStatus] = useState("idle");
+  const [confirmError, setConfirmError] = useState("");
+  const [confirmResult, setConfirmResult] = useState(null);
 
   // ==========================================================
   // STEP 1: RUN CV PARSER
@@ -989,11 +2199,14 @@ export default function CVParserModal({
     setErrorMessage("");
     setParsedData(null);
 
-    // Reset matching whenever parser runs again.
-
     setMatchingStatus("idle");
     setMatchingData(null);
     setMatchingError("");
+
+    setReviewData(null);
+    setConfirmStatus("idle");
+    setConfirmError("");
+    setConfirmResult(null);
 
     try {
       const token = localStorage.getItem("accessToken");
@@ -1072,6 +2285,11 @@ export default function CVParserModal({
     setMatchingError("");
     setMatchingData(null);
 
+    setReviewData(null);
+    setConfirmStatus("idle");
+    setConfirmError("");
+    setConfirmResult(null);
+
     try {
       const token = localStorage.getItem("accessToken");
 
@@ -1088,9 +2306,6 @@ export default function CVParserModal({
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-
-        // Send the complete extracted parser data.
-        // This request is for matching only, not saving.
 
         body: JSON.stringify(parsedData),
       });
@@ -1112,7 +2327,21 @@ export default function CVParserModal({
         );
       }
 
+      if (
+        !result.data ||
+        typeof result.data !== "object"
+      ) {
+        throw new Error(
+          "Matching API did not return the expected processed data."
+        );
+      }
+
       setMatchingData(result);
+
+      setReviewData(
+        createInitialReviewData(result.data, parsedData)
+      );
+
       setMatchingStatus("success");
 
     } catch (error) {
@@ -1124,6 +2353,88 @@ export default function CVParserModal({
       setMatchingStatus("error");
     }
   }, [parsedData]);
+
+  // ==========================================================
+  // STEP 3: CONFIRM AND SAVE
+  // ==========================================================
+
+  const handleConfirmCV = useCallback(async () => {
+    if (!reviewData) {
+      setConfirmError("Candidate review data is not available.");
+      setConfirmStatus("error");
+      return;
+    }
+
+    setConfirmStatus("loading");
+    setConfirmError("");
+    setConfirmResult(null);
+
+    try {
+      const token = localStorage.getItem("accessToken");
+
+      if (!token) {
+        throw new Error(
+          "Authentication token not found. Please login again."
+        );
+      }
+
+      const payload = buildConfirmationPayload(reviewData);
+
+      const response = await fetch(CONFIRM_API, {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+
+        body: JSON.stringify(payload),
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (!result) {
+        throw new Error(
+          `Confirmation API returned an invalid response (${response.status}).`
+        );
+      }
+
+      if (!response.ok || result.success === false) {
+        throw new Error(
+          result.message ||
+          result.error ||
+          "Unable to save candidate CV information."
+        );
+      }
+
+      setConfirmResult(result);
+      setConfirmStatus("success");
+
+    } catch (error) {
+      setConfirmError(
+        error.message ||
+        "Something went wrong while saving candidate information."
+      );
+
+      setConfirmStatus("error");
+    }
+  }, [reviewData]);
+
+  // ==========================================================
+  // REVIEW EDIT HANDLER
+  // ==========================================================
+
+  const handleReviewChange = useCallback((updatedReview) => {
+    setReviewData(updatedReview);
+
+    // A previous success message should not remain after edits.
+    setConfirmStatus((current) =>
+      current === "success" ? "idle" : current
+    );
+
+    setConfirmError("");
+    setConfirmResult(null);
+  }, []);
 
   // ==========================================================
   // RENDER
@@ -1147,15 +2458,16 @@ export default function CVParserModal({
             </h2>
 
             <p className="mt-1 text-sm text-stone-500">
-              Extract and match information from your uploaded resume.
+              Parse, match, review and confirm your CV information.
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
+            disabled={confirmStatus === "loading"}
             aria-label="Close modal"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-xl text-stone-600 hover:bg-stone-200"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-xl text-stone-600 hover:bg-stone-200 disabled:opacity-50"
           >
             &times;
           </button>
@@ -1272,10 +2584,6 @@ export default function CVParserModal({
                     setStatus("idle");
                     setErrorMessage("");
                     setParsedData(null);
-
-                    setMatchingStatus("idle");
-                    setMatchingData(null);
-                    setMatchingError("");
                   }}
                   className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-100"
                 >
@@ -1293,7 +2601,7 @@ export default function CVParserModal({
             </div>
           )}
 
-          {/* SUCCESS: STEP 1 + STEP 2 */}
+          {/* STEP 1 + STEP 2 + STEP 3 */}
 
           {status === "success" && parsedData && (
             <ParserResults
@@ -1304,6 +2612,12 @@ export default function CVParserModal({
               matchingStatus={matchingStatus}
               matchingData={matchingData}
               matchingError={matchingError}
+              reviewData={reviewData}
+              onReviewChange={handleReviewChange}
+              onConfirm={handleConfirmCV}
+              confirmStatus={confirmStatus}
+              confirmError={confirmError}
+              confirmResult={confirmResult}
             />
           )}
         </div>
