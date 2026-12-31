@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from "react";
@@ -6,6 +7,7 @@ const NAV_ITEMS = [
   { id: "profile", label: "My Profile" },
   { id: "resumes", label: "My Resumes" },
   { id: "applications", label: "My Applications" },
+  { id: "notifications", label: "Notifications" },
   { id: "skills", label: "My Skills" },
   { id: "qualifications", label: "My Qualifications" },
   { id: "experience", label: "My Experience" },
@@ -13,7 +15,7 @@ const NAV_ITEMS = [
 ];
 
 // ============================================================
-// SVG ICON MAP (replaces emojis — crisp, consistent)
+// SVG ICON MAP
 // ============================================================
 
 const ICONS = {
@@ -23,6 +25,7 @@ const ICONS = {
       <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
     </svg>
   ),
+
   resumes: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -31,6 +34,7 @@ const ICONS = {
       <line x1="16" y1="17" x2="8" y2="17" />
     </svg>
   ),
+
   applications: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
       <rect x="8" y="2" width="8" height="4" rx="1" />
@@ -39,24 +43,35 @@ const ICONS = {
       <line x1="9" y1="16" x2="13" y2="16" />
     </svg>
   ),
+
+  notifications: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+      <path d="M10 21h4" />
+    </svg>
+  ),
+
   skills: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
       <polyline points="16 18 22 12 16 6" />
       <polyline points="8 6 2 12 8 18" />
     </svg>
   ),
+
   qualifications: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
       <path d="M22 10L12 5 2 10l10 5 10-5z" />
       <path d="M6 12v5c0 1 2 3 6 3s6-2 6-3v-5" />
     </svg>
   ),
+
   experience: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
       <rect x="2" y="7" width="20" height="14" rx="2" />
       <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
     </svg>
   ),
+
   languages: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
       <circle cx="12" cy="12" r="10" />
@@ -74,12 +89,9 @@ const Sidebar = ({ activeSection, setActiveSection }) => {
   return (
     <aside className="flex min-h-screen w-64 shrink-0 flex-col border-r border-[#E5E7EB] bg-white text-[#121212]">
 
-      {/* ==========================================================
-          BRAND / LOGO SECTION
-      ========================================================== */}
+      {/* BRAND / LOGO */}
       <div className="border-b border-[#F3F4F6] px-6 py-6">
 
-        {/* Logo mark + brand */}
         <div className="flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#0D0D0D] text-white shadow-sm">
             <svg
@@ -101,20 +113,15 @@ const Sidebar = ({ activeSection, setActiveSection }) => {
           </span>
         </div>
 
-        {/* Portal pill */}
         <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#F7F7F8] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6B7280]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#C83214]" />
           Candidate Portal
         </span>
       </div>
 
-
-      {/* ==========================================================
-          NAVIGATION MENU
-      ========================================================== */}
+      {/* NAVIGATION */}
       <nav className="flex-1 px-3 py-6" aria-label="Dashboard sections">
 
-        {/* Section eyebrow */}
         <p className="mb-4 flex items-center gap-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9CA3AF]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#C83214]" />
           Dashboard Menu
@@ -141,7 +148,7 @@ const Sidebar = ({ activeSection, setActiveSection }) => {
                   `}
                 >
 
-                  {/* Icon circle */}
+                  {/* ICON */}
                   <span
                     className={`
                       flex h-8 w-8 shrink-0 items-center justify-center rounded-full
@@ -156,12 +163,12 @@ const Sidebar = ({ activeSection, setActiveSection }) => {
                     {ICONS[item.id]}
                   </span>
 
-                  {/* Label */}
+                  {/* LABEL */}
                   <span className="flex-1 text-[13px] font-medium">
                     {item.label}
                   </span>
 
-                  {/* Active dot indicator */}
+                  {/* ACTIVE INDICATOR */}
                   {isActive && (
                     <span className="h-1.5 w-1.5 rounded-full bg-[#C83214]" />
                   )}
@@ -173,14 +180,12 @@ const Sidebar = ({ activeSection, setActiveSection }) => {
         </ul>
       </nav>
 
-
-      {/* ==========================================================
-          FOOTER
-      ========================================================== */}
+      {/* FOOTER */}
       <div className="border-t border-[#F3F4F6] px-6 py-5">
         <p className="text-[11px] font-medium text-[#9CA3AF]">
           © {new Date().getFullYear()} JobNest
         </p>
+
         <p className="mt-0.5 text-[10px] text-[#D1D5DB]">
           Candidate Dashboard
         </p>

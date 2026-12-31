@@ -7,6 +7,7 @@ import Sidebar from "@/components/Candidate/Sidebar";
 import Applications from "@/components/Candidate/Applications";
 import Experience from "@/components/Candidate/Experience";
 import Languages from "@/components/Candidate/Languages";
+import Notifications from "@/components/Candidate/Notifications";
 import Profile from "@/components/Candidate/Profile";
 import Qqualifications from "@/components/Candidate/Qqualifications";
 import Resumes from "@/components/Candidate/Resumes";
@@ -27,6 +28,9 @@ const Page = () => {
 
       case "applications":
         return <Applications />;
+
+      case "notifications":
+        return <Notifications />;
 
       case "skills":
         return <Skills />;
@@ -63,6 +67,12 @@ const Page = () => {
       title: "My Applications",
       description:
         "Track the jobs you have applied for and monitor your application status.",
+    },
+
+    notifications: {
+      title: "My Notifications",
+      description:
+        "View and manage updates about your job applications.",
     },
 
     skills: {
