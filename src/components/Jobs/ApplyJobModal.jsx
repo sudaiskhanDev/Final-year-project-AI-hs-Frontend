@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -23,6 +24,10 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
   const [candidateId, setCandidateId] = useState("");
   const [accessToken, setAccessToken] = useState("");
   const [authError, setAuthError] = useState("");
+
+  // Automatic evaluation result
+  const [evaluationResult, setEvaluationResult] = useState(null);
+  const [applicationStatus, setApplicationStatus] = useState("");
 
   // ============================================================
   // READ LOGGED-IN CANDIDATE INFORMATION
@@ -74,17 +79,24 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
 
         const response = await fetch(RESUMES_API, {
           method: "GET",
-          headers: { Authorization: `Bearer ${accessToken}` },
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
           credentials: "include",
         });
 
         const result = await response.json();
 
         if (!response.ok || result?.success === false) {
-          throw new Error(result?.message || "Unable to fetch your resumes.");
+          throw new Error(
+            result?.message || "Unable to fetch your resumes."
+          );
         }
 
-        const resumeData = Array.isArray(result?.data) ? result.data : [];
+        const resumeData = Array.isArray(result?.data)
+          ? result.data
+          : [];
+
         setResumes(resumeData);
 
         if (resumeData.length > 0) {
@@ -107,12 +119,15 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
 
   useEffect(() => {
     const handleEscape = (event) => {
-      if (event.key === "Escape") onClose();
+      if (!submitting && event.key === "Escape") {
+        onClose();
+      }
     };
 
     document.addEventListener("keydown", handleEscape);
+
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [onClose]);
+  }, [onClose, submitting]);
 
   // ============================================================
   // SELECT EXISTING RESUME
@@ -130,6 +145,7 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
 
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
+
     if (!file) return;
 
     const extension = file.name.split(".").pop().toLowerCase();
@@ -152,7 +168,7 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
   };
 
   // ============================================================
-  // SUBMIT JOB APPLICATION
+  // SUBMIT JOB APPLICATION + AUTOMATIC CV EVALUATION
   // ============================================================
 
   const handleApply = async () => {
@@ -177,8 +193,11 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
       setSubmitting(true);
       setError("");
       setSuccess("");
+      setEvaluationResult(null);
+      setApplicationStatus("");
 
       const formData = new FormData();
+
       formData.append("candidate_id", candidateId);
       formData.append("job_id", String(jobId));
 
@@ -190,7 +209,9 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
 
       const response = await fetch(APPLY_API, {
         method: "POST",
-        headers: { Authorization: `Bearer ${accessToken}` },
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
         credentials: "include",
         body: formData,
       });
@@ -198,18 +219,84 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
       const result = await response.json();
 
       if (!response.ok || result?.success === false) {
-        throw new Error(result?.message || "Unable to submit your application.");
+        throw new Error(
+          result?.message || "Unable to submit your application."
+        );
       }
 
-      setSuccess("Your application has been submitted successfully!");
+      // ------------------------------------------
+      // RECEIVE APPLICATION + EVALUATION RESULT
+      // ------------------------------------------
 
-      if (onSuccess) onSuccess(result?.data);
+      const data = result?.data || {};
+      const evaluation = data?.evaluation || null;
+
+      const finalStatus =
+        data?.application_status ||
+        (evaluation?.verdict === "shortlist"
+          ? "shortlisted"
+          : evaluation?.verdict === "reject"
+            ? "rejected"
+            : "applied");
+
+      setApplicationStatus(finalStatus);
+      setEvaluationResult(evaluation);
+
+      // ------------------------------------------
+      // SUCCESS MESSAGE BASED ON FINAL STATUS
+      // ------------------------------------------
+
+      if (finalStatus === "shortlisted") {
+        setSuccess(
+          "Application submitted successfully! Your CV meets the job's matching threshold. You have been shortlisted."
+        );
+      } else if (finalStatus === "rejected") {
+        setSuccess(
+          "Application submitted successfully. Your CV did not meet the minimum matching threshold."
+        );
+      } else {
+        setSuccess(
+          "Application submitted successfully. Evaluation status is pending."
+        );
+      }
+
+      // Notify parent component
+      if (onSuccess) {
+        onSuccess(data);
+      }
     } catch (err) {
-      console.error("Application Error:", err);
+      console.error("Application / Evaluation Error:", err);
+
       setError(err.message || "Something went wrong.");
     } finally {
       setSubmitting(false);
     }
+  };
+
+  // ============================================================
+  // STATUS DISPLAY HELPERS
+  // ============================================================
+
+  const getStatusStyle = () => {
+    if (applicationStatus === "shortlisted") {
+      return "border-[#D1FAE5] bg-[#ECFDF5] text-[#15803D]";
+    }
+
+    if (applicationStatus === "rejected") {
+      return "border-[#FEE2E2] bg-[#FEF2F2] text-[#DC2626]";
+    }
+
+    return "border-[#E5E7EB] bg-[#F7F7F8] text-[#6B7280]";
+  };
+
+  const formatScore = (value) => {
+    if (value === undefined || value === null) {
+      return "N/A";
+    }
+
+    const score = Number(value);
+
+    return Number.isFinite(score) ? `${score.toFixed(2)}%` : "N/A";
   };
 
   // ============================================================
@@ -219,7 +306,7 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
   return (
     <div
       className="fixed inset-0 z-[120] flex items-center justify-center bg-[#0D0D0D]/55 p-4 backdrop-blur-md"
-      onClick={onClose}
+      onClick={() => !submitting && onClose()}
     >
       <div
         role="dialog"
@@ -231,13 +318,11 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
         "
         onClick={(event) => event.stopPropagation()}
       >
-
         {/* ==================================================
-            MODAL HEADER — Light, subtle crimson glow
+            MODAL HEADER
         ================================================== */}
-        <div className="relative overflow-hidden px-6 pb-7 pt-8 sm:px-8 sm:pb-8 sm:pt-9">
 
-          {/* Subtle top crimson glow */}
+        <div className="relative overflow-hidden px-6 pb-7 pt-8 sm:px-8 sm:pb-8 sm:pt-9">
           <div
             aria-hidden="true"
             className="
@@ -247,10 +332,7 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
           />
 
           <div className="relative flex items-start justify-between gap-4">
-
             <div className="min-w-0">
-
-              {/* Eyebrow pill */}
               <span className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#6B7280] shadow-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#C83214]" />
                 JobNest Application
@@ -266,19 +348,18 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
               <p className="mt-2 max-w-sm truncate text-[13px] font-medium text-[#6B7280]">
                 {job?.job_title || job?.title || job?.name}
               </p>
-
             </div>
 
-            {/* Close button */}
             <button
               type="button"
               onClick={onClose}
+              disabled={submitting}
               aria-label="Close application modal"
               className="
                 flex h-9 w-9 shrink-0 items-center justify-center rounded-full
                 border border-[#E5E7EB] bg-white text-[#121212] shadow-sm
                 transition-all duration-200 hover:bg-[#F7F7F8]
-                hover:-translate-y-0.5
+                disabled:cursor-not-allowed disabled:opacity-50
               "
             >
               <svg
@@ -293,31 +374,28 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
                 <path d="m6 6 12 12M18 6 6 18" />
               </svg>
             </button>
-
           </div>
         </div>
 
         {/* ==================================================
             MODAL CONTENT
         ================================================== */}
-        <div className="space-y-6 px-6 pb-8 sm:px-8 sm:pb-9">
 
+        <div className="space-y-6 px-6 pb-8 sm:px-8 sm:pb-9">
           {/* AUTHENTICATION ERROR */}
+
           {authError && (
             <div className="rounded-[18px] border border-[#FEE2E2] bg-[#FEF2F2] p-5">
               <div className="flex items-start gap-3">
-                <span
-                  className="
-                    mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center
-                    rounded-full bg-[#DC2626] text-[11px] font-bold text-white
-                  "
-                >
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#DC2626] text-[11px] font-bold text-white">
                   !
                 </span>
+
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-medium leading-6 text-[#DC2626]">
                     {authError}
                   </p>
+
                   <a
                     href="/Auth/Login"
                     className="
@@ -336,106 +414,145 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
 
           {!authError && (
             <>
-
               {/* ==================================================
                   EXISTING RESUMES
               ================================================== */}
-              <section>
 
-                <div className="mb-4">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C83214]">
-                    Your Documents
-                  </p>
-                  <h3 className="mt-1.5 text-[17px] font-bold tracking-[-0.01em] text-[#121212]">
-                    Select Your CV
-                  </h3>
-                  <p className="mt-1.5 text-[13px] text-[#6B7280]">
-                    Choose one of your previously uploaded CVs.
-                  </p>
-                </div>
+              {!success && (
+                <>
+                  <section>
+                    <div className="mb-4">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C83214]">
+                        Your Documents
+                      </p>
 
-                {/* LOADING STATE */}
-                {loadingResumes ? (
-                  <div className="space-y-2.5">
-                    {Array.from({ length: 2 }).map((_, i) => (
-                      <div
-                        key={i}
-                        className="flex items-center gap-4 rounded-[18px] bg-[#F7F7F8] p-4"
-                      >
-                        <div className="h-4 w-4 animate-pulse rounded-full bg-[#E5E7EB]" />
-                        <div className="h-10 w-10 animate-pulse rounded-full bg-[#E5E7EB]" />
-                        <div className="flex-1 space-y-2">
-                          <div className="h-3 w-2/3 animate-pulse rounded bg-[#E5E7EB]" />
-                          <div className="h-2.5 w-1/3 animate-pulse rounded bg-[#E5E7EB]" />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
+                      <h3 className="mt-1.5 text-[17px] font-bold tracking-[-0.01em] text-[#121212]">
+                        Select Your CV
+                      </h3>
 
-                    {/* RESUME LIST */}
-                    {resumes.length > 0 ? (
-                      resumes.map((resume) => {
-                        const isSelected =
-                          selectedResumeId === String(resume.resume_id);
+                      <p className="mt-1.5 text-[13px] text-[#6B7280]">
+                        Choose one of your previously uploaded CVs.
+                      </p>
+                    </div>
 
-                        return (
-                          <label
-                            key={resume.resume_id}
-                            className={`
-                              flex cursor-pointer items-center gap-3.5
-                              rounded-[18px] border p-4 transition-all duration-200
-                              ${
-                                isSelected
-                                  ? "border-[#C83214] bg-[#FEF2F2] shadow-[0_6px_20px_rgba(200,50,20,0.08)]"
-                                  : "border-transparent bg-[#F7F7F8] hover:bg-[#F3F4F6]"
-                              }
-                            `}
+                    {loadingResumes ? (
+                      <div className="space-y-2.5">
+                        {Array.from({ length: 2 }).map((_, i) => (
+                          <div
+                            key={i}
+                            className="flex items-center gap-4 rounded-[18px] bg-[#F7F7F8] p-4"
                           >
-                            {/* RADIO */}
-                            <input
-                              type="radio"
-                              name="resume"
-                              value={resume.resume_id}
-                              checked={isSelected}
-                              onChange={() =>
-                                handleResumeSelect(resume.resume_id)
-                              }
-                              className="sr-only"
-                            />
+                            <div className="h-4 w-4 animate-pulse rounded-full bg-[#E5E7EB]" />
+                            <div className="h-10 w-10 animate-pulse rounded-full bg-[#E5E7EB]" />
+                            <div className="flex-1 space-y-2">
+                              <div className="h-3 w-2/3 animate-pulse rounded bg-[#E5E7EB]" />
+                              <div className="h-2.5 w-1/3 animate-pulse rounded bg-[#E5E7EB]" />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {resumes.length > 0 ? (
+                          resumes.map((resume) => {
+                            const isSelected =
+                              selectedResumeId === String(resume.resume_id);
 
-                            {/* Custom radio circle */}
-                            <span
-                              className={`
-                                flex h-4 w-4 shrink-0 items-center justify-center
-                                rounded-full border-2 transition-all duration-150
-                                ${
-                                  isSelected
-                                    ? "border-[#C83214] bg-[#C83214]"
-                                    : "border-[#D1D5DB] bg-white"
-                                }
-                              `}
-                            >
-                              {isSelected && (
-                                <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                              )}
-                            </span>
+                            return (
+                              <label
+                                key={resume.resume_id}
+                                className={`
+                                  flex cursor-pointer items-center gap-3.5
+                                  rounded-[18px] border p-4 transition-all duration-200
+                                  ${
+                                    isSelected
+                                      ? "border-[#C83214] bg-[#FEF2F2] shadow-[0_6px_20px_rgba(200,50,20,0.08)]"
+                                      : "border-transparent bg-[#F7F7F8] hover:bg-[#F3F4F6]"
+                                  }
+                                `}
+                              >
+                                <input
+                                  type="radio"
+                                  name="resume"
+                                  value={resume.resume_id}
+                                  checked={isSelected}
+                                  onChange={() =>
+                                    handleResumeSelect(resume.resume_id)
+                                  }
+                                  className="sr-only"
+                                />
 
-                            {/* FILE ICON */}
-                            <div
-                              className={`
-                                flex h-10 w-10 shrink-0 items-center justify-center
-                                rounded-full transition-colors duration-200
-                                ${
-                                  isSelected
-                                    ? "bg-[#C83214] text-white"
-                                    : "bg-white text-[#121212]"
-                                }
-                              `}
-                            >
+                                <span
+                                  className={`
+                                    flex h-4 w-4 shrink-0 items-center justify-center
+                                    rounded-full border-2 transition-all duration-150
+                                    ${
+                                      isSelected
+                                        ? "border-[#C83214] bg-[#C83214]"
+                                        : "border-[#D1D5DB] bg-white"
+                                    }
+                                  `}
+                                >
+                                  {isSelected && (
+                                    <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                                  )}
+                                </span>
+
+                                <div
+                                  className={`
+                                    flex h-10 w-10 shrink-0 items-center justify-center
+                                    rounded-full transition-colors duration-200
+                                    ${
+                                      isSelected
+                                        ? "bg-[#C83214] text-white"
+                                        : "bg-white text-[#121212]"
+                                    }
+                                  `}
+                                >
+                                  <svg
+                                    className="h-4 w-4"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                    <polyline points="14 2 14 8 20 8" />
+                                    <line x1="16" y1="13" x2="8" y2="13" />
+                                    <line x1="16" y1="17" x2="8" y2="17" />
+                                  </svg>
+                                </div>
+
+                                <div className="min-w-0 flex-1">
+                                  <p className="break-all text-[13px] font-semibold text-[#121212]">
+                                    {resume.file_name}
+                                  </p>
+
+                                  <p className="mt-0.5 text-[11px] text-[#9CA3AF]">
+                                    Uploaded:{" "}
+                                    {resume.uploaded_at
+                                      ? new Date(
+                                          resume.uploaded_at
+                                        ).toLocaleDateString()
+                                      : "Available"}
+                                  </p>
+                                </div>
+
+                                {isSelected && (
+                                  <span className="shrink-0 rounded-full bg-[#C83214] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white">
+                                    Selected
+                                  </span>
+                                )}
+                              </label>
+                            );
+                          })
+                        ) : (
+                          <div className="rounded-[18px] border-2 border-dashed border-[#E5E7EB] bg-[#F7F7F8] p-6 text-center">
+                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#9CA3AF] shadow-sm">
                               <svg
-                                className="h-4 w-4"
+                                className="h-5 w-5"
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
@@ -445,41 +562,89 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
                               >
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                                 <polyline points="14 2 14 8 20 8" />
-                                <line x1="16" y1="13" x2="8" y2="13" />
-                                <line x1="16" y1="17" x2="8" y2="17" />
                               </svg>
                             </div>
 
-                            {/* RESUME INFO */}
-                            <div className="min-w-0 flex-1">
-                              <p className="break-all text-[13px] font-semibold text-[#121212]">
-                                {resume.file_name}
-                              </p>
-                              <p className="mt-0.5 text-[11px] text-[#9CA3AF]">
-                                Uploaded:{" "}
-                                {resume.uploaded_at
-                                  ? new Date(
-                                      resume.uploaded_at
-                                    ).toLocaleDateString()
-                                  : "Available"}
-                              </p>
-                            </div>
+                            <p className="mt-3 text-[13px] font-semibold text-[#121212]">
+                              No saved CV found
+                            </p>
 
-                            {/* SELECTED PILL */}
-                            {isSelected && (
-                              <span className="shrink-0 rounded-full bg-[#C83214] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white">
-                                Selected
-                              </span>
-                            )}
-                          </label>
-                        );
-                      })
-                    ) : (
-                      /* EMPTY STATE */
-                      <div className="rounded-[18px] border-2 border-dashed border-[#E5E7EB] bg-[#F7F7F8] p-6 text-center">
-                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#9CA3AF] shadow-sm">
+                            <p className="mt-1 text-[12px] leading-5 text-[#6B7280]">
+                              Upload a new CV below to continue.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* DIVIDER */}
+
+                  <div className="flex items-center gap-3">
+                    <div className="h-px flex-1 bg-[#F3F4F6]" />
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9CA3AF]">
+                      Or
+                    </span>
+                    <div className="h-px flex-1 bg-[#F3F4F6]" />
+                  </div>
+
+                  {/* ==================================================
+                      UPLOAD NEW CV
+                  ================================================== */}
+
+                  <section>
+                    <div className="mb-4">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C83214]">
+                        New Document
+                      </p>
+
+                      <h3 className="mt-1.5 text-[17px] font-bold tracking-[-0.01em] text-[#121212]">
+                        Upload a New CV
+                      </h3>
+
+                      <p className="mt-1.5 text-[13px] text-[#6B7280]">
+                        PDF or DOCX format, maximum 5 MB.
+                      </p>
+                    </div>
+
+                    <label
+                      className={`
+                        group flex cursor-pointer flex-col items-center justify-center
+                        rounded-[20px] border-2 border-dashed px-5 py-7 text-center
+                        transition-all duration-200
+                        ${
+                          newFile
+                            ? "border-[#C83214] bg-[#FEF2F2]"
+                            : "border-[#E5E7EB] bg-[#F7F7F8] hover:border-[#C83214] hover:bg-white"
+                        }
+                      `}
+                    >
+                      <span
+                        className={`
+                          flex h-14 w-14 items-center justify-center rounded-full
+                          transition-all duration-200 group-hover:scale-105
+                          ${
+                            newFile
+                              ? "bg-[#C83214] text-white"
+                              : "bg-white text-[#121212] shadow-sm"
+                          }
+                        `}
+                      >
+                        {newFile ? (
                           <svg
-                            className="h-5 w-5"
+                            className="h-6 w-6"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        ) : (
+                          <svg
+                            className="h-6 w-6"
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
@@ -487,151 +652,83 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           >
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                            <polyline points="14 2 14 8 20 8" />
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
                           </svg>
-                        </div>
-                        <p className="mt-3 text-[13px] font-semibold text-[#121212]">
-                          No saved CV found
-                        </p>
-                        <p className="mt-1 text-[12px] leading-5 text-[#6B7280]">
-                          Upload a new CV below to continue.
-                        </p>
-                      </div>
-                    )}
+                        )}
+                      </span>
 
+                      <span className="mt-4 max-w-full break-all text-[13px] font-semibold text-[#121212]">
+                        {newFile ? newFile.name : "Click to upload your CV"}
+                      </span>
+
+                      <span className="mt-1.5 text-[11px] font-medium text-[#9CA3AF]">
+                        PDF / DOCX · Maximum 5 MB
+                      </span>
+
+                      <input
+                        type="file"
+                        accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                        className="hidden"
+                        onChange={handleFileChange}
+                      />
+                    </label>
+
+                    {newFile && (
+                      <button
+                        type="button"
+                        onClick={() => setNewFile(null)}
+                        className="
+                          mt-3 inline-flex items-center gap-1.5 text-[12px]
+                          font-semibold text-[#DC2626] transition hover:text-[#B91C1C]
+                        "
+                      >
+                        <svg
+                          className="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                        </svg>
+                        Remove selected file
+                      </button>
+                    )}
+                  </section>
+                </>
+              )}
+
+              {/* ==================================================
+                  SUBMITTING / EVALUATING MESSAGE
+              ================================================== */}
+
+              {submitting && (
+                <div className="rounded-[18px] border border-[#E5E7EB] bg-[#F7F7F8] p-5">
+                  <div className="flex items-center gap-3">
+                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#C83214]/20 border-t-[#C83214]" />
+
+                    <div>
+                      <p className="text-[13px] font-semibold text-[#121212]">
+                        Processing Your Application
+                      </p>
+
+                      <p className="mt-1 text-[11px] leading-5 text-[#6B7280]">
+                        Your CV is being evaluated against the job requirements.
+                        Please do not close this window.
+                      </p>
+                    </div>
                   </div>
-                )}
-
-              </section>
-
-              {/* ==================================================
-                  DIVIDER
-              ================================================== */}
-              <div className="flex items-center gap-3">
-                <div className="h-px flex-1 bg-[#F3F4F6]" />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9CA3AF]">
-                  Or
-                </span>
-                <div className="h-px flex-1 bg-[#F3F4F6]" />
-              </div>
-
-              {/* ==================================================
-                  UPLOAD NEW CV
-              ================================================== */}
-              <section>
-
-                <div className="mb-4">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C83214]">
-                    New Document
-                  </p>
-                  <h3 className="mt-1.5 text-[17px] font-bold tracking-[-0.01em] text-[#121212]">
-                    Upload a New CV
-                  </h3>
-                  <p className="mt-1.5 text-[13px] text-[#6B7280]">
-                    PDF or DOCX format, maximum 5 MB.
-                  </p>
                 </div>
-
-                {/* FILE UPLOAD AREA */}
-                <label
-                  className={`
-                    group flex cursor-pointer flex-col items-center justify-center
-                    rounded-[20px] border-2 border-dashed px-5 py-7 text-center
-                    transition-all duration-200
-                    ${
-                      newFile
-                        ? "border-[#C83214] bg-[#FEF2F2]"
-                        : "border-[#E5E7EB] bg-[#F7F7F8] hover:border-[#C83214] hover:bg-white"
-                    }
-                  `}
-                >
-                  <span
-                    className={`
-                      flex h-14 w-14 items-center justify-center rounded-full
-                      transition-all duration-200 group-hover:scale-105
-                      ${
-                        newFile
-                          ? "bg-[#C83214] text-white"
-                          : "bg-white text-[#121212] shadow-sm"
-                      }
-                    `}
-                  >
-                    {newFile ? (
-                      <svg
-                        className="h-6 w-6"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    ) : (
-                      <svg
-                        className="h-6 w-6"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                        <polyline points="17 8 12 3 7 8" />
-                        <line x1="12" y1="3" x2="12" y2="15" />
-                      </svg>
-                    )}
-                  </span>
-
-                  <span className="mt-4 max-w-full break-all text-[13px] font-semibold text-[#121212]">
-                    {newFile ? newFile.name : "Click to upload your CV"}
-                  </span>
-
-                  <span className="mt-1.5 text-[11px] font-medium text-[#9CA3AF]">
-                    PDF / DOCX · Maximum 5 MB
-                  </span>
-
-                  <input
-                    type="file"
-                    accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                    className="hidden"
-                    onChange={handleFileChange}
-                  />
-                </label>
-
-                {/* REMOVE FILE */}
-                {newFile && (
-                  <button
-                    type="button"
-                    onClick={() => setNewFile(null)}
-                    className="
-                      mt-3 inline-flex items-center gap-1.5 text-[12px]
-                      font-semibold text-[#DC2626] transition hover:text-[#B91C1C]
-                    "
-                  >
-                    <svg
-                      className="h-3.5 w-3.5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                    </svg>
-                    Remove selected file
-                  </button>
-                )}
-
-              </section>
+              )}
 
               {/* ==================================================
                   ERROR MESSAGE
               ================================================== */}
+
               {error && (
                 <div
                   role="alert"
@@ -640,14 +737,10 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
                     border-[#FEE2E2] bg-[#FEF2F2] px-4 py-3
                   "
                 >
-                  <span
-                    className="
-                      flex h-5 w-5 shrink-0 items-center justify-center
-                      rounded-full bg-[#DC2626] text-[11px] font-bold text-white
-                    "
-                  >
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#DC2626] text-[11px] font-bold text-white">
                     !
                   </span>
+
                   <p className="pt-0.5 text-[12px] font-medium leading-5 text-[#DC2626]">
                     {error}
                   </p>
@@ -657,6 +750,7 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
               {/* ==================================================
                   SUCCESS MESSAGE
               ================================================== */}
+
               {success && (
                 <div
                   role="status"
@@ -665,57 +759,129 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
                     border-[#D1FAE5] bg-[#ECFDF5] px-4 py-3
                   "
                 >
-                  <span
-                    className="
-                      flex h-5 w-5 shrink-0 items-center justify-center
-                      rounded-full bg-[#16A34A] text-[11px] font-bold text-white
-                    "
-                  >
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#16A34A] text-[11px] font-bold text-white">
                     ✓
                   </span>
-                  <p className="pt-0.5 text-[12px] font-medium leading-5 text-[#16A34A]">
+
+                  <p className="pt-0.5 text-[12px] font-medium leading-5 text-[#15803D]">
                     {success}
                   </p>
                 </div>
               )}
 
               {/* ==================================================
+                  AUTOMATIC CV EVALUATION RESULT
+              ================================================== */}
+
+              {evaluationResult && (
+                <section className="overflow-hidden rounded-[20px] border border-[#E5E7EB] bg-white">
+                  <div className="border-b border-[#F3F4F6] px-5 py-4">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C83214]">
+                      AI Recruitment Analysis
+                    </p>
+
+                    <h3 className="mt-1 text-[16px] font-bold text-[#121212]">
+                      CV Evaluation Result
+                    </h3>
+                  </div>
+
+                  <div className="space-y-4 p-5">
+                    {/* FINAL SCORE */}
+
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-[11px] font-medium uppercase tracking-wider text-[#9CA3AF]">
+                          Final Matching Score
+                        </p>
+
+                        <p className="mt-1 text-[32px] font-bold tracking-tight text-[#121212]">
+                          {formatScore(evaluationResult.total_score)}
+                        </p>
+
+                        <p className="mt-1 text-[11px] text-[#6B7280]">
+                          Minimum required:{" "}
+                          <span className="font-semibold text-[#121212]">
+                            {formatScore(evaluationResult.minimum_score)}
+                          </span>
+                        </p>
+                      </div>
+
+                      <div
+                        className={`inline-flex w-fit items-center rounded-full border px-4 py-2 text-[11px] font-bold uppercase tracking-wider ${getStatusStyle()}`}
+                      >
+                        {applicationStatus}
+                      </div>
+                    </div>
+
+                    {/* COMPONENT SCORES */}
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="rounded-[14px] bg-[#F7F7F8] p-3">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                          Skills
+                        </p>
+
+                        <p className="mt-1 text-[18px] font-bold text-[#121212]">
+                          {formatScore(evaluationResult.skills_score)}
+                        </p>
+                      </div>
+
+                      <div className="rounded-[14px] bg-[#F7F7F8] p-3">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                          Experience
+                        </p>
+
+                        <p className="mt-1 text-[18px] font-bold text-[#121212]">
+                          {formatScore(evaluationResult.experience_score)}
+                        </p>
+                      </div>
+
+                      <div className="rounded-[14px] bg-[#F7F7F8] p-3">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                          Qualifications
+                        </p>
+
+                        <p className="mt-1 text-[18px] font-bold text-[#121212]">
+                          {formatScore(evaluationResult.qualification_score)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* EVALUATION MESSAGE */}
+
+                    <p className="text-[11px] leading-5 text-[#6B7280]">
+                      {applicationStatus === "shortlisted"
+                        ? "Your matching score meets the job's minimum threshold. Your application has been shortlisted for HR review."
+                        : applicationStatus === "rejected"
+                          ? "Your matching score is below the job's minimum threshold."
+                          : "Your application has been submitted. Its evaluation status is not yet finalized."}
+                    </p>
+                  </div>
+                </section>
+              )}
+
+              {/* ==================================================
                   ACTION BUTTONS
               ================================================== */}
-              <div className="flex flex-col-reverse gap-3 border-t border-[#F3F4F6] pt-6 sm:flex-row sm:justify-end">
 
-                {/* CANCEL */}
+              <div className="flex flex-col-reverse gap-3 border-t border-[#F3F4F6] pt-6 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={onClose}
+                  disabled={submitting}
                   className="
                     inline-flex items-center justify-center gap-2
                     rounded-full border border-[#E5E7EB] bg-white
                     px-7 py-3 text-[13px] font-medium text-[#121212]
                     shadow-sm transition-all duration-200
-                    hover:bg-[#F7F7F8] hover:-translate-y-0.5
+                    hover:bg-[#F7F7F8] disabled:cursor-not-allowed
+                    disabled:opacity-50
                   "
                 >
-                  Cancel
+                  {success ? "Close" : "Cancel"}
                 </button>
 
-                {/* SUBMIT / DONE */}
-                {success ? (
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="
-                      inline-flex items-center justify-center gap-2
-                      rounded-full bg-[#16A34A] px-7 py-3 text-[13px]
-                      font-semibold text-white
-                      shadow-[0_8px_20px_rgba(22,163,74,0.25)]
-                      transition-all duration-200 hover:bg-[#15803D]
-                      hover:-translate-y-0.5
-                    "
-                  >
-                    Done <span aria-hidden="true">→</span>
-                  </button>
-                ) : (
+                {!success && (
                   <button
                     type="button"
                     onClick={handleApply}
@@ -736,23 +902,20 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
                     {submitting ? (
                       <>
                         <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                        Submitting...
+                        Evaluating CV...
                       </>
                     ) : (
                       <>
-                        Submit Application <span aria-hidden="true">→</span>
+                        Submit Application
+                        <span aria-hidden="true">→</span>
                       </>
                     )}
                   </button>
                 )}
-
               </div>
-
             </>
           )}
-
         </div>
-
       </div>
     </div>
   );
