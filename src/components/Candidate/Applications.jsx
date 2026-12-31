@@ -7,7 +7,6 @@ const API_BASE_URL = (
 ).replace(/\/$/, "");
 
 const APPLICATIONS_API = `${API_BASE_URL}/api/dashboards/candidate/my-applications/`;
-const RESUMES_API = `${API_BASE_URL}/api/dashboards/candidate/my-resumes/`;
 
 const getToken = () => {
   if (typeof window === "undefined") return null;
@@ -113,8 +112,6 @@ const STAT_ICONS = {
 
 const Applications = () => {
   const [applications, setApplications] = useState([]);
-  const [resumes, setResumes] = useState([]);
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
@@ -122,12 +119,12 @@ const Applications = () => {
 
   const [selectedApplication, setSelectedApplication] = useState(null);
 
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  /* EDIT APPLICATION FEATURE — TEMPORARILY DISABLED
   const [editingApplication, setEditingApplication] = useState(null);
+  */
+
   const [deletingApplication, setDeletingApplication] = useState(null);
 
-  const [jobId, setJobId] = useState("");
-  const [resumeId, setResumeId] = useState("");
 
   // Common API request function
   const apiRequest = async (url, method = "GET", body = null) => {
@@ -175,53 +172,9 @@ const Applications = () => {
     }
   }, []);
 
-  // Fetch candidate resumes
-  const fetchResumes = useCallback(async () => {
-    try {
-      const result = await apiRequest(RESUMES_API);
-      setResumes(getList(result));
-    } catch (err) {
-      console.error("Resume Fetch Error:", err);
-    }
-  }, []);
-
   useEffect(() => {
     fetchApplications();
-    fetchResumes();
-  }, [fetchApplications, fetchResumes]);
-
-  // CREATE APPLICATION
-  const handleCreateApplication = async (e) => {
-    e.preventDefault();
-
-    if (!jobId.trim() || !resumeId) {
-      setError("Please enter Job ID and select a resume.");
-      return;
-    }
-
-    try {
-      setActionLoading(true);
-      setError("");
-      setSuccess("");
-
-      await apiRequest(`${APPLICATIONS_API}create/`, "POST", {
-        job_id: jobId,
-        resume_id: resumeId,
-      });
-
-      setSuccess("Application submitted successfully!");
-
-      setShowCreateModal(false);
-      setJobId("");
-      setResumeId("");
-
-      await fetchApplications();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setActionLoading(false);
-    }
-  };
+  }, [fetchApplications]);
 
   // READ SINGLE APPLICATION
   const handleViewDetails = async (application) => {
@@ -240,6 +193,7 @@ const Applications = () => {
     }
   };
 
+  /* EDIT APPLICATION HANDLERS — TEMPORARILY DISABLED
   // OPEN EDIT MODAL
   const handleEdit = (application) => {
     setEditingApplication(application);
@@ -280,6 +234,8 @@ const Applications = () => {
       setActionLoading(false);
     }
   };
+
+  */
 
   // DELETE APPLICATION
   const handleDeleteApplication = async () => {
@@ -358,7 +314,7 @@ const Applications = () => {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex">
 
             <button
               onClick={fetchApplications}
@@ -397,25 +353,6 @@ const Applications = () => {
               )}
             </button>
 
-            <button
-              onClick={() => {
-                setShowCreateModal(true);
-                setError("");
-                setSuccess("");
-                fetchResumes();
-              }}
-              className="
-                inline-flex items-center gap-1.5 rounded-full
-                bg-[#0D0D0D] px-5 py-2.5 text-[13px] font-semibold
-                text-white shadow-[0_8px_20px_rgba(0,0,0,0.15)]
-                transition-all duration-200 hover:bg-[#222]
-                hover:-translate-y-0.5
-                focus:outline-none focus:ring-2 focus:ring-[#C83214]/40
-                focus:ring-offset-2
-              "
-            >
-              + Apply to Job
-            </button>
           </div>
         </div>
 
@@ -505,8 +442,8 @@ const Applications = () => {
             </h3>
 
             <p className="mx-auto mt-1.5 max-w-sm text-[13px] text-[#6B7280]">
-              You have not applied for any jobs yet. Start browsing open
-              roles to submit your first application.
+              You have not applied for any jobs yet. Browse available jobs and
+              submit your application from the Jobs page.
             </p>
           </div>
         )}
@@ -624,6 +561,7 @@ const Applications = () => {
                       View Details
                     </button>
 
+                    {/* EDIT APPLICATION BUTTON — TEMPORARILY DISABLED
                     <button
                       onClick={() => handleEdit(application)}
                       className="
@@ -648,6 +586,7 @@ const Applications = () => {
                       </svg>
                       Edit Application
                     </button>
+                    */}
 
                     <button
                       onClick={() => {
@@ -685,103 +624,11 @@ const Applications = () => {
         )}
       </div>
 
-      {/* ==========================================================
-          CREATE APPLICATION MODAL
-      ========================================================== */}
-      {showCreateModal && (
-        <Modal
-          title="Apply to a Job"
-          eyebrow="New Application"
-          onClose={() => setShowCreateModal(false)}
-        >
-          <form onSubmit={handleCreateApplication} className="space-y-5">
-
-            <div>
-              <label className="mb-2 block text-[12px] font-semibold text-[#121212]">
-                Job ID
-              </label>
-
-              <input
-                type="number"
-                min="1"
-                required
-                value={jobId}
-                onChange={(e) => setJobId(e.target.value)}
-                placeholder="Enter Job ID"
-                className="
-                  w-full rounded-[14px] border border-transparent bg-[#F7F7F8]
-                  px-4 py-3 text-[14px] font-medium text-[#121212]
-                  placeholder:text-[#9CA3AF] transition-all duration-200
-                  hover:border-[#E5E7EB]
-                  focus:border-[#C83214] focus:bg-white focus:outline-none
-                  focus:ring-2 focus:ring-[#C83214]/15
-                "
-              />
-
-              <p className="mt-1.5 text-[11px] text-[#9CA3AF]">
-                Enter the ID of the job you want to apply for.
-              </p>
-            </div>
-
-            <ResumeSelect
-              resumes={resumes}
-              resumeId={resumeId}
-              setResumeId={setResumeId}
-            />
-
-            <div className="flex justify-end gap-2 border-t border-[#F3F4F6] pt-5">
-
-              <button
-                type="button"
-                onClick={() => setShowCreateModal(false)}
-                className="
-                  inline-flex items-center justify-center gap-2
-                  rounded-full border border-[#E5E7EB] bg-white
-                  px-6 py-3 text-[13px] font-medium text-[#121212]
-                  shadow-sm transition-all duration-200
-                  hover:bg-[#F7F7F8] hover:-translate-y-0.5
-                "
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                disabled={actionLoading}
-                className="
-                  inline-flex items-center justify-center gap-2
-                  rounded-full bg-[#0D0D0D] px-6 py-3 text-[13px]
-                  font-semibold text-white
-                  shadow-[0_8px_20px_rgba(0,0,0,0.15)]
-                  transition-all duration-200 hover:bg-[#222]
-                  hover:-translate-y-0.5
-                  focus:outline-none focus:ring-2 focus:ring-[#C83214]/40
-                  focus:ring-offset-2
-                  disabled:cursor-not-allowed disabled:opacity-60
-                  disabled:hover:translate-y-0
-                "
-              >
-                {actionLoading ? (
-                  <>
-                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                    Submitting...
-                  </>
-                ) : (
-                  <>
-                    Submit Application <span aria-hidden="true">→</span>
-                  </>
-                )}
-              </button>
-
-            </div>
-
-          </form>
-        </Modal>
-      )}
-
-      {/* ==========================================================
+      {/*
+       EDIT APPLICATION MODAL — TEMPORARILY DISABLED
+       ==========================================================
           UPDATE APPLICATION MODAL
-      ========================================================== */}
+      ========================================================== 
       {editingApplication && (
         <Modal
           title="Edit Application"
@@ -857,6 +704,7 @@ const Applications = () => {
           </form>
         </Modal>
       )}
+      */}
 
       {/* ==========================================================
           DELETE CONFIRMATION MODAL
@@ -1131,6 +979,7 @@ const Modal = ({ title, eyebrow, onClose, children }) => (
   </div>
 );
 
+/* EDIT-ONLY RESUME DROPDOWN — TEMPORARILY DISABLED
 // ============================================================
 // RESUME DROPDOWN
 // ============================================================
@@ -1169,6 +1018,7 @@ const ResumeSelect = ({ resumes, resumeId, setResumeId }) => (
     )}
   </div>
 );
+*/
 
 // ============================================================
 // STATISTICS CARD
