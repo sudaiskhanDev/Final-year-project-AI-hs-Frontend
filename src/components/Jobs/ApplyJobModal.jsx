@@ -935,7 +935,7 @@ const RESUMES_API = `${API_BASE_URL}/api/dashboards/candidate/my-resumes/`;
 const APPLY_API = `${API_BASE_URL}/api/workflows/apply-job/`;
 
 // ============================================================
-// EXTRACT ERROR MESSAGE FROM BACKEND RESPONSE
+// EXTRACT BACKEND ERROR MESSAGE
 // ============================================================
 
 const getApiErrorMessage = (payload) => {
@@ -993,7 +993,35 @@ const getApiErrorMessage = (payload) => {
   return "";
 };
 
-const ApplyJobModal = ({ job, onClose, onSuccess }) => {
+// ============================================================
+// SAFELY PARSE API RESPONSE
+// ============================================================
+
+const parseApiResponse = async (response) => {
+  const responseText = await response.text();
+
+  if (!responseText) return {};
+
+  try {
+    return JSON.parse(responseText);
+  } catch {
+    return {
+      message: responseText,
+    };
+  }
+};
+
+// ============================================================
+// APPLY JOB MODAL
+// ============================================================
+
+const ApplyJobModal = ({
+  job,
+  onClose,
+  onSubmissionStarted,
+  onSuccess,
+  onError,
+}) => {
   const [resumes, setResumes] = useState([]);
   const [selectedResumeId, setSelectedResumeId] = useState("");
   const [newFile, setNewFile] = useState(null);
@@ -1071,7 +1099,7 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
           credentials: "include",
         });
 
-        const result = await response.json();
+        const result = await parseApiResponse(response);
 
         if (!response.ok || result?.success === false) {
           throw new Error(
@@ -1163,10 +1191,10 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
   };
 
   // ============================================================
-  // SUBMIT APPLICATION
+  // SUBMIT APPLICATION IN BACKGROUND
   // ============================================================
 
-  const handleApply = async () => {
+  const handleApply = () => {
     if (submitting) return;
 
     if (!candidateId || !accessToken) {
@@ -1188,100 +1216,103 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
       return;
     }
 
+    // ------------------------------------------
+    // PREPARE FORM DATA
+    // ------------------------------------------
+
+    const formData = new FormData();
+
+    formData.append("candidate_id", candidateId);
+    formData.append("job_id", String(jobId));
+
+    if (newFile) {
+      formData.append("file", newFile);
+    } else {
+      formData.append("resume_id", selectedResumeId);
+    }
+
     setSubmitting(true);
     setError("");
 
     try {
-      // ------------------------------------------
-      // PREPARE FORM DATA
-      // ------------------------------------------
-
-      const formData = new FormData();
-
-      formData.append("candidate_id", candidateId);
-      formData.append("job_id", String(jobId));
-
-      if (newFile) {
-        formData.append("file", newFile);
-      } else {
-        formData.append("resume_id", selectedResumeId);
-      }
-
-      // ------------------------------------------
-      // SEND APPLICATION REQUEST
-      // ------------------------------------------
-
-      const response = await fetch(APPLY_API, {
+      // Start request without awaiting the response.
+      const request = fetch(APPLY_API, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
         credentials: "include",
         body: formData,
+      }).then(async (response) => {
+        const result = await parseApiResponse(response);
+
+        if (!response.ok || result?.success === false) {
+          const serverMessage = getApiErrorMessage(result);
+
+          throw new Error(
+            serverMessage ||
+              (response.status === 409
+                ? "You have already applied for this job."
+                : "Unable to submit your application. Please try again.")
+          );
+        }
+
+        const data = result?.data || {};
+
+        console.log(
+          "Application submitted successfully:",
+          data
+        );
+
+        return data;
       });
 
-      // Read response safely.
-      const responseText = await response.text();
+      // ------------------------------------------
+      // CLOSE BOTH MODAL WINDOWS IMMEDIATELY
+      // ------------------------------------------
 
-      let result = {};
-
-      try {
-        result = responseText
-          ? JSON.parse(responseText)
-          : {};
-      } catch {
-        result = {
-          message: "",
-        };
+      if (typeof onSubmissionStarted === "function") {
+        onSubmissionStarted();
       }
 
       // ------------------------------------------
-      // HANDLE BACKEND ERRORS
+      // HANDLE BACKGROUND SUCCESS
       // ------------------------------------------
 
-      if (!response.ok || result?.success === false) {
-        const serverMessage = getApiErrorMessage(result);
+      void request
+        .then((data) => {
+          if (typeof onSuccess === "function") {
+            onSuccess(data);
+          }
+        })
+        .catch((err) => {
+          console.error(
+            "Application Submission Error:",
+            err
+          );
 
-        // HTTP 409 normally represents a conflict,
-        // such as an already submitted application.
-        const errorMessage =
-          serverMessage ||
-          (response.status === 409
-            ? "You have already applied for this job."
-            : "Unable to submit your application. Please try again.");
+          const message =
+            err.message ||
+            "Something went wrong while submitting your application.";
 
-        throw new Error(errorMessage);
-      }
-
-      // ------------------------------------------
-      // APPLICATION SUCCESS
-      // ------------------------------------------
-
-      const data = result?.data || {};
-
-      console.log("Application submitted successfully:", data);
-
-      // Close both modals only after successful response.
-      if (onSuccess) {
-        onSuccess(data);
-      } else {
-        onClose();
-      }
+          // Show custom UI notification through parent.
+          if (typeof onError === "function") {
+            onError(message);
+          } else {
+            console.error("Application Error:", message);
+          }
+        });
 
     } catch (err) {
-      console.error("Application Submission Error:", err);
-
-      // Keep the modal open and display the backend message.
-      setError(
-        err.message ||
-          "Something went wrong while submitting your application."
-      );
+      console.error("Application Request Error:", err);
 
       setSubmitting(false);
-      return;
-    }
 
-    setSubmitting(false);
+      setError(
+        err.message ||
+          "Unable to start your application request."
+      );
+    }
   };
 
   // ============================================================
@@ -1307,28 +1338,34 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
         "
         onClick={(event) => event.stopPropagation()}
       >
-        {/* ==================================================
-            MODAL HEADER
-        ================================================== */}
+        {/* MODAL HEADER */}
 
-        <div className="relative overflow-hidden px-6 pb-7 pt-8 sm:px-8 sm:pb-8 sm:pt-9">
+        <div className="
+          relative overflow-hidden px-6 pb-7 pt-8
+          sm:px-8 sm:pb-8 sm:pt-9
+        ">
           <div
             aria-hidden="true"
             className="
-              pointer-events-none absolute inset-x-0 top-0 h-[220px]
+              pointer-events-none absolute inset-x-0 top-0
+              h-[220px]
               bg-[radial-gradient(ellipse_at_top,rgba(200,50,20,0.09),transparent_65%)]
             "
           />
 
-          <div className="relative flex items-start justify-between gap-4">
+          <div className="
+            relative flex items-start justify-between gap-4
+          ">
             <div className="min-w-0">
               <span className="
                 inline-flex items-center gap-2 rounded-full
                 border border-[#E5E7EB] bg-white px-3 py-1.5
-                text-[10px] font-semibold uppercase tracking-[0.18em]
-                text-[#6B7280] shadow-sm
+                text-[10px] font-semibold uppercase
+                tracking-[0.18em] text-[#6B7280] shadow-sm
               ">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#C83214]" />
+                <span className="
+                  h-1.5 w-1.5 rounded-full bg-[#C83214]
+                " />
                 JobNest Application
               </span>
 
@@ -1356,9 +1393,10 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
               disabled={submitting}
               aria-label="Close application modal"
               className="
-                flex h-9 w-9 shrink-0 items-center justify-center
-                rounded-full border border-[#E5E7EB] bg-white
-                text-[#121212] shadow-sm transition-all duration-200
+                flex h-9 w-9 shrink-0 items-center
+                justify-center rounded-full border
+                border-[#E5E7EB] bg-white text-[#121212]
+                shadow-sm transition-all duration-200
                 hover:bg-[#F7F7F8]
                 disabled:cursor-not-allowed disabled:opacity-50
               "
@@ -1378,9 +1416,7 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
           </div>
         </div>
 
-        {/* ==================================================
-            MODAL CONTENT
-        ================================================== */}
+        {/* MODAL CONTENT */}
 
         <div className="space-y-6 px-6 pb-8 sm:px-8 sm:pb-9">
 
@@ -1426,9 +1462,7 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
 
           {!authError && (
             <>
-              {/* ==================================================
-                  EXISTING RESUMES
-              ================================================== */}
+              {/* EXISTING RESUMES */}
 
               <section>
                 <div className="mb-4">
@@ -1446,16 +1480,18 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
                     Select Your CV
                   </h3>
 
-                  <p className="mt-1.5 text-[13px] text-[#6B7280]">
+                  <p className="
+                    mt-1.5 text-[13px] text-[#6B7280]
+                  ">
                     Choose one of your previously uploaded CVs.
                   </p>
                 </div>
 
                 {loadingResumes ? (
                   <div className="space-y-2.5">
-                    {Array.from({ length: 2 }).map((_, i) => (
+                    {Array.from({ length: 2 }).map((_, index) => (
                       <div
-                        key={i}
+                        key={index}
                         className="
                           flex items-center gap-4 rounded-[18px]
                           bg-[#F7F7F8] p-4
@@ -1516,6 +1552,7 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
                                 handleResumeSelect(resume.resume_id)
                               }
                               className="sr-only"
+                              disabled={submitting}
                             />
 
                             <span className={`
@@ -1650,9 +1687,7 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
                 <div className="h-px flex-1 bg-[#F3F4F6]" />
               </div>
 
-              {/* ==================================================
-                  UPLOAD NEW CV
-              ================================================== */}
+              {/* UPLOAD NEW CV */}
 
               <section>
                 <div className="mb-4">
@@ -1670,7 +1705,9 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
                     Upload a New CV
                   </h3>
 
-                  <p className="mt-1.5 text-[13px] text-[#6B7280]">
+                  <p className="
+                    mt-1.5 text-[13px] text-[#6B7280]
+                  ">
                     PDF or DOCX format, maximum 5 MB.
                   </p>
                 </div>
@@ -1781,9 +1818,7 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
                 )}
               </section>
 
-              {/* ==================================================
-                  BACKEND ERROR / DUPLICATE APPLICATION WARNING
-              ================================================== */}
+              {/* VALIDATION ERROR */}
 
               {error && (
                 <div
@@ -1812,9 +1847,7 @@ const ApplyJobModal = ({ job, onClose, onSuccess }) => {
                 </div>
               )}
 
-              {/* ==================================================
-                  ACTION BUTTONS
-              ================================================== */}
+              {/* ACTION BUTTONS */}
 
               <div className="
                 flex flex-col-reverse gap-3 border-t
