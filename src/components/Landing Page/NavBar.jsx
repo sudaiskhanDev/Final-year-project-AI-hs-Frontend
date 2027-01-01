@@ -802,6 +802,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import NotificationBell from "../Candidate/NotificationBell";
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
@@ -851,13 +852,18 @@ const NavBar = () => {
   const dropdownRef = useRef(null);
 
   // ==========================================================
-  // SCROLL SHADOW STATE (nice UX detail)
+  // SCROLL SHADOW STATE
   // ==========================================================
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 8);
+
     handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -883,8 +889,10 @@ const NavBar = () => {
       setUser(storedUser ? JSON.parse(storedUser) : null);
     } catch (error) {
       console.error("User data parsing failed:", error);
+
       localStorage.removeItem("user");
       localStorage.removeItem("accessToken");
+
       setUser(null);
     }
   }, [pathname]);
@@ -913,6 +921,7 @@ const NavBar = () => {
     };
 
     window.addEventListener("storage", handleStorageChange);
+
     return () => window.removeEventListener("storage", handleStorageChange);
   }, []);
 
@@ -922,13 +931,18 @@ const NavBar = () => {
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target)
+      ) {
         setDropdownOpen(false);
       }
     };
 
     document.addEventListener("mousedown", handleOutsideClick);
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
+
+    return () =>
+      document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
   // ==========================================================
@@ -944,6 +958,7 @@ const NavBar = () => {
     };
 
     document.addEventListener("keydown", handleEscape);
+
     return () => document.removeEventListener("keydown", handleEscape);
   }, []);
 
@@ -953,6 +968,9 @@ const NavBar = () => {
 
   const dashboardHref =
     DASHBOARD_ROUTES[user?.role?.toLowerCase()] || null;
+
+  const isCandidate =
+    user?.role?.toLowerCase() === "candidate";
 
   const userInitial =
     user?.full_name?.trim()?.charAt(0)?.toUpperCase() || "U";
@@ -966,6 +984,7 @@ const NavBar = () => {
 
   const isActivePath = (href) => {
     if (href === "/") return pathname === "/";
+
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
@@ -1020,6 +1039,7 @@ const NavBar = () => {
       });
 
       let data = {};
+
       try {
         data = await response.json();
       } catch {
@@ -1028,25 +1048,35 @@ const NavBar = () => {
 
       if (response.status === 401) {
         clearAuthState();
+
         router.replace("/Auth/Login");
         router.refresh();
+
         return;
       }
 
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Logout failed. Please try again.");
+        throw new Error(
+          data.message || "Logout failed. Please try again."
+        );
       }
 
       clearAuthState();
+
       router.replace("/Auth/Login");
       router.refresh();
     } catch (error) {
       console.error("Logout error:", error);
 
-      if (error.name === "TypeError" && error.message.includes("fetch")) {
+      if (
+        error.name === "TypeError" &&
+        error.message.includes("fetch")
+      ) {
         clearAuthState();
+
         router.replace("/Auth/Login");
         router.refresh();
+
         return;
       }
 
@@ -1079,6 +1109,7 @@ const NavBar = () => {
         <p className="truncate text-sm font-semibold text-[#141414]">
           {user?.full_name || "User"}
         </p>
+
         <p className="mt-0.5 truncate text-xs text-[#6B7280]">
           {user?.email || ""}
         </p>
@@ -1096,7 +1127,11 @@ const NavBar = () => {
         sticky top-0 z-50 w-full
         bg-[#F4F4F2]/80 backdrop-blur-xl
         transition-all duration-200
-        ${scrolled ? "border-b border-[#EFEFED]/80 shadow-[0_4px_20px_rgba(0,0,0,0.04)]" : "border-b border-transparent"}
+        ${
+          scrolled
+            ? "border-b border-[#EFEFED]/80 shadow-[0_4px_20px_rgba(0,0,0,0.04)]"
+            : "border-b border-transparent"
+        }
       `}
     >
       <div
@@ -1105,7 +1140,6 @@ const NavBar = () => {
           gap-4 px-3 sm:h-[72px] sm:px-6 lg:px-8
         "
       >
-
         {/* ==================================================
             LEFT: LOGO MARK + BRAND
         ================================================== */}
@@ -1188,6 +1222,7 @@ const NavBar = () => {
                   {active && (
                     <span className="h-1.5 w-1.5 rounded-full bg-[#F86B2B]" />
                   )}
+
                   {item.label}
                 </Link>
               </li>
@@ -1196,324 +1231,344 @@ const NavBar = () => {
         </ul>
 
         {/* ==================================================
-            RIGHT: AUTH / PROFILE + NOTIFICATION
+            RIGHT: AUTH / PROFILE + NOTIFICATION + MOBILE MENU
         ================================================== */}
 
-        <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
+        <div className="flex shrink-0 items-center gap-2.5">
 
-          {!user ? (
-            <>
-              {/* Login — soft light pill */}
-              <button
-                type="button"
-                onClick={() => router.push("/Auth/Login")}
-                className="
-                  rounded-full border border-[#EFEFED] bg-white
-                  px-5 py-2.5 text-[13px] font-medium text-[#141414]
-                  shadow-[0_2px_8px_rgba(0,0,0,0.04)]
-                  transition-all duration-200
-                  hover:border-[#DDDDDB] hover:bg-[#F7F7F5]
-                  hover:-translate-y-0.5
-                  hover:shadow-[0_6px_20px_rgba(0,0,0,0.08)]
-                  focus-visible:outline-none
-                  focus-visible:ring-2 focus-visible:ring-[#F86B2B]
-                  focus-visible:ring-offset-2
-                "
-              >
-                Login
-              </button>
+          {/* DESKTOP AUTH / PROFILE */}
 
-              {/* Register — orange gradient pill CTA */}
-              <button
-                type="button"
-                onClick={() => router.push("/Auth/Register")}
-                className="
-                  inline-flex items-center gap-1.5 rounded-full
-                  bg-gradient-to-br from-[#FF8A4C] to-[#F26522]
-                  px-5 py-2.5 text-[13px] font-semibold text-white
-                  shadow-[0_8px_24px_rgba(248,107,43,0.28)]
-                  transition-all duration-200
-                  hover:from-[#FF7A3A] hover:to-[#E85D1F]
-                  hover:-translate-y-0.5
-                  hover:shadow-[0_10px_28px_rgba(248,107,43,0.4)]
-                  focus-visible:outline-none
-                  focus-visible:ring-2 focus-visible:ring-[#F86B2B]
-                  focus-visible:ring-offset-2
-                "
-              >
-                Register <span aria-hidden="true">→</span>
-              </button>
-            </>
-          ) : (
-            /* LOGGED-IN USER PROFILE PILL */
-            <div ref={dropdownRef} className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setDropdownOpen((prev) => !prev);
-                  setLogoutError("");
-                }}
-                aria-expanded={dropdownOpen}
-                aria-haspopup="true"
-                aria-label="Open profile menu"
-                className="
-                  flex items-center gap-2.5 rounded-full
-                  border border-[#EFEFED] bg-white py-1.5 pl-1.5 pr-3.5
-                  shadow-[0_2px_8px_rgba(0,0,0,0.04)]
-                  transition-all duration-200
-                  hover:border-[#DDDDDB] hover:bg-[#F7F7F5]
-                  hover:shadow-[0_6px_20px_rgba(0,0,0,0.08)]
-                  focus-visible:outline-none
-                  focus-visible:ring-2 focus-visible:ring-[#F86B2B]
-                  focus-visible:ring-offset-2
-                "
-              >
-                {/* Avatar */}
-                <span
+          <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
+            {!user ? (
+              <>
+                {/* Login */}
+
+                <button
+                  type="button"
+                  onClick={() => router.push("/Auth/Login")}
                   className="
-                    flex h-8 w-8 items-center justify-center rounded-full
-                    bg-[#1A1A1A] text-[13px] font-bold text-white
-                    ring-2 ring-white
+                    rounded-full border border-[#EFEFED] bg-white
+                    px-5 py-2.5 text-[13px] font-medium text-[#141414]
+                    shadow-[0_2px_8px_rgba(0,0,0,0.04)]
+                    transition-all duration-200
+                    hover:border-[#DDDDDB] hover:bg-[#F7F7F5]
+                    hover:-translate-y-0.5
+                    hover:shadow-[0_6px_20px_rgba(0,0,0,0.08)]
+                    focus-visible:outline-none
+                    focus-visible:ring-2 focus-visible:ring-[#F86B2B]
+                    focus-visible:ring-offset-2
                   "
                 >
-                  {userInitial}
-                </span>
+                  Login
+                </button>
 
-                {/* Name + Role */}
-                <span className="text-left">
-                  <span className="block max-w-[100px] truncate text-[13px] font-semibold leading-tight text-[#141414]">
-                    {firstName}
-                  </span>
-                  <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-[#9CA3AF]">
-                    {user.role || "candidate"}
-                  </span>
-                </span>
+                {/* Register */}
 
-                {/* Chevron */}
-                <svg
-                  className={`
-                    h-4 w-4 text-[#9CA3AF] transition-transform duration-200
-                    ${dropdownOpen ? "rotate-180" : ""}
-                  `}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </button>
-
-              {/* ==============================================
-                  PROFILE DROPDOWN (Premium card, 20px radius)
-              ============================================== */}
-
-              {dropdownOpen && (
-                <div
+                <button
+                  type="button"
+                  onClick={() => router.push("/Auth/Register")}
                   className="
-                    absolute right-0 top-full z-[60] mt-3 w-[300px]
-                    overflow-hidden rounded-[20px] border border-[#EFEFED]
-                    bg-white
-                    shadow-[0_16px_40px_rgba(0,0,0,0.12)]
+                    inline-flex items-center gap-1.5 rounded-full
+                    bg-gradient-to-br from-[#FF8A4C] to-[#F26522]
+                    px-5 py-2.5 text-[13px] font-semibold text-white
+                    shadow-[0_8px_24px_rgba(248,107,43,0.28)]
+                    transition-all duration-200
+                    hover:from-[#FF7A3A] hover:to-[#E85D1F]
+                    hover:-translate-y-0.5
+                    hover:shadow-[0_10px_28px_rgba(248,107,43,0.4)]
+                    focus-visible:outline-none
+                    focus-visible:ring-2 focus-visible:ring-[#F86B2B]
+                    focus-visible:ring-offset-2
                   "
                 >
-                  {/* Profile Details */}
-                  <div className="border-b border-[#EFEFED] px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <span
-                        className="
-                          flex h-11 w-11 shrink-0 items-center justify-center
-                          rounded-full bg-[#1A1A1A] text-sm font-bold text-white
-                          ring-2 ring-[#F7F7F5]
-                        "
-                      >
-                        {userInitial}
-                      </span>
+                  Register <span aria-hidden="true">→</span>
+                </button>
+              </>
+            ) : (
+              /* LOGGED-IN USER PROFILE PILL */
 
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[15px] font-semibold text-[#141414]">
-                          {user.full_name || "User"}
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-[#6B7280]">
-                          {user.email}
-                        </p>
-                      </div>
-                    </div>
+              <div ref={dropdownRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDropdownOpen((prev) => !prev);
+                    setLogoutError("");
+                  }}
+                  aria-expanded={dropdownOpen}
+                  aria-haspopup="true"
+                  aria-label="Open profile menu"
+                  className="
+                    flex items-center gap-2.5 rounded-full
+                    border border-[#EFEFED] bg-white py-1.5 pl-1.5 pr-3.5
+                    shadow-[0_2px_8px_rgba(0,0,0,0.04)]
+                    transition-all duration-200
+                    hover:border-[#DDDDDB] hover:bg-[#F7F7F5]
+                    hover:shadow-[0_6px_20px_rgba(0,0,0,0.08)]
+                    focus-visible:outline-none
+                    focus-visible:ring-2 focus-visible:ring-[#F86B2B]
+                    focus-visible:ring-offset-2
+                  "
+                >
+                  {/* Avatar */}
 
-                    <span
-                      className="
-                        mt-3 inline-flex items-center gap-1.5 rounded-full
-                        bg-[#FFF1E9] px-2.5 py-1 text-[10px] font-semibold
-                        uppercase tracking-[0.1em] text-[#F86B2B]
-                      "
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#F86B2B]" />
+                  <span
+                    className="
+                      flex h-8 w-8 items-center justify-center rounded-full
+                      bg-[#1A1A1A] text-[13px] font-bold text-white
+                      ring-2 ring-white
+                    "
+                  >
+                    {userInitial}
+                  </span>
+
+                  {/* Name + Role */}
+
+                  <span className="text-left">
+                    <span className="block max-w-[100px] truncate text-[13px] font-semibold leading-tight text-[#141414]">
+                      {firstName}
+                    </span>
+
+                    <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-[#9CA3AF]">
                       {user.role || "candidate"}
                     </span>
-                  </div>
+                  </span>
 
-                  {/* Menu Items — rounded hover rows */}
-                  <div className="px-2 py-2">
-                    {/* Dashboard Link */}
-                    {dashboardHref && (
-                      <Link
-                        href={dashboardHref}
-                        onClick={closeMenus}
+                  {/* Chevron */}
+
+                  <svg
+                    className={`
+                      h-4 w-4 text-[#9CA3AF] transition-transform duration-200
+                      ${dropdownOpen ? "rotate-180" : ""}
+                    `}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+
+                {/* PROFILE DROPDOWN */}
+
+                {dropdownOpen && (
+                  <div
+                    className="
+                      absolute right-0 top-full z-[60] mt-3 w-[300px]
+                      overflow-hidden rounded-[20px] border border-[#EFEFED]
+                      bg-white
+                      shadow-[0_16px_40px_rgba(0,0,0,0.12)]
+                    "
+                  >
+                    {/* Profile Details */}
+
+                    <div className="border-b border-[#EFEFED] px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="
+                            flex h-11 w-11 shrink-0 items-center justify-center
+                            rounded-full bg-[#1A1A1A] text-sm font-bold text-white
+                            ring-2 ring-[#F7F7F5]
+                          "
+                        >
+                          {userInitial}
+                        </span>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[15px] font-semibold text-[#141414]">
+                            {user.full_name || "User"}
+                          </p>
+
+                          <p className="mt-0.5 truncate text-xs text-[#6B7280]">
+                            {user.email}
+                          </p>
+                        </div>
+                      </div>
+
+                      <span
                         className="
-                          flex items-center gap-3 rounded-xl px-3 py-2.5
-                          text-[13px] font-medium text-[#141414]
-                          transition-colors duration-150
-                          hover:bg-[#F7F7F5]
-                          focus-visible:outline-none
-                          focus-visible:ring-2 focus-visible:ring-[#F86B2B]
+                          mt-3 inline-flex items-center gap-1.5 rounded-full
+                          bg-[#FFF1E9] px-2.5 py-1 text-[10px] font-semibold
+                          uppercase tracking-[0.1em] text-[#F86B2B]
                         "
                       >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F7F7F5] text-[#141414]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#F86B2B]" />
+                        {user.role || "candidate"}
+                      </span>
+                    </div>
+
+                    {/* Menu Items */}
+
+                    <div className="px-2 py-2">
+                      {/* Dashboard Link */}
+
+                      {dashboardHref && (
+                        <Link
+                          href={dashboardHref}
+                          onClick={closeMenus}
+                          className="
+                            flex items-center gap-3 rounded-xl px-3 py-2.5
+                            text-[13px] font-medium text-[#141414]
+                            transition-colors duration-150
+                            hover:bg-[#F7F7F5]
+                            focus-visible:outline-none
+                            focus-visible:ring-2 focus-visible:ring-[#F86B2B]
+                          "
+                        >
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F7F7F5] text-[#141414]">
+                            <svg
+                              className="h-4 w-4"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                            >
+                              <rect
+                                x="3"
+                                y="3"
+                                width="7"
+                                height="7"
+                                rx="1.5"
+                              />
+                              <rect
+                                x="14"
+                                y="3"
+                                width="7"
+                                height="7"
+                                rx="1.5"
+                              />
+                              <rect
+                                x="14"
+                                y="14"
+                                width="7"
+                                height="7"
+                                rx="1.5"
+                              />
+                              <rect
+                                x="3"
+                                y="14"
+                                width="7"
+                                height="7"
+                                rx="1.5"
+                              />
+                            </svg>
+                          </span>
+
+                          Go to Dashboard
+                        </Link>
+                      )}
+
+                      {/* Logout Error */}
+
+                      {logoutError && (
+                        <p className="mx-1 my-2 rounded-xl bg-[#FDECEC] p-3 text-xs leading-5 text-[#EF4444]">
+                          {logoutError}
+                        </p>
+                      )}
+
+                      {/* Logout Button */}
+
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        disabled={loggingOut}
+                        className="
+                          flex w-full items-center gap-3 rounded-xl px-3 py-2.5
+                          text-left text-[13px] font-medium text-[#EF4444]
+                          transition-colors duration-150
+                          hover:bg-[#FDECEC]
+                          disabled:cursor-not-allowed disabled:opacity-50
+                          focus-visible:outline-none
+                          focus-visible:ring-2 focus-visible:ring-[#EF4444]
+                        "
+                      >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FDECEC] text-[#EF4444]">
                           <svg
                             className="h-4 w-4"
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
                             strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
                           >
-                            <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                            <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                            <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" y1="12" x2="9" y2="12" />
                           </svg>
                         </span>
-                        Go to Dashboard
-                      </Link>
-                    )}
 
-                    {/* Logout Error */}
-                    {logoutError && (
-                      <p className="mx-1 my-2 rounded-xl bg-[#FDECEC] p-3 text-xs leading-5 text-[#EF4444]">
-                        {logoutError}
-                      </p>
-                    )}
-
-                    {/* Logout Button */}
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      disabled={loggingOut}
-                      className="
-                        flex w-full items-center gap-3 rounded-xl px-3 py-2.5
-                        text-left text-[13px] font-medium text-[#EF4444]
-                        transition-colors duration-150
-                        hover:bg-[#FDECEC]
-                        disabled:cursor-not-allowed disabled:opacity-50
-                        focus-visible:outline-none
-                        focus-visible:ring-2 focus-visible:ring-[#EF4444]
-                      "
-                    >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FDECEC] text-[#EF4444]">
-                        <svg
-                          className="h-4 w-4"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                          <polyline points="16 17 21 12 16 7" />
-                          <line x1="21" y1="12" x2="9" y2="12" />
-                        </svg>
-                      </span>
-                      {loggingOut ? "Logging out..." : "Logout"}
-                    </button>
+                        {loggingOut ? "Logging out..." : "Logout"}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* ==================================================
+              NOTIFICATION BELL
+              Candidate users only
+          ================================================== */}
+
+          {isCandidate && (
+            <NotificationBell
+              notificationsHref={dashboardHref}
+            />
           )}
 
-          {/* Notification bell */}
+          {/* ==================================================
+              MOBILE MENU TOGGLE
+          ================================================== */}
+
           <button
             type="button"
-            aria-label="Notifications"
+            onClick={() => {
+              setMobileOpen((prev) => !prev);
+              setLogoutError("");
+            }}
+            aria-expanded={mobileOpen}
+            aria-label="Toggle navigation menu"
             className="
-              relative flex h-10 w-10 items-center justify-center
-              rounded-full border border-[#EFEFED] bg-white
-              text-[#141414] shadow-[0_2px_8px_rgba(0,0,0,0.04)]
+              flex h-10 w-10 shrink-0 items-center justify-center rounded-full
+              border border-[#EFEFED] bg-white text-[#141414]
+              shadow-[0_2px_8px_rgba(0,0,0,0.04)]
               transition-all duration-200
-              hover:bg-[#F7F7F5] hover:-translate-y-0.5
-              hover:shadow-[0_6px_20px_rgba(0,0,0,0.08)]
+              hover:bg-[#F7F7F5] hover:shadow-[0_6px_20px_rgba(0,0,0,0.08)]
               focus-visible:outline-none
               focus-visible:ring-2 focus-visible:ring-[#F86B2B]
               focus-visible:ring-offset-2
+              lg:hidden
             "
           >
-            <svg
-              className="h-4.5 w-4.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            </svg>
-            {/* Accent dot indicator */}
-            <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-[#F86B2B] ring-2 ring-white" />
+            {mobileOpen ? (
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                className="h-5 w-5"
+              >
+                <path d="m6 6 12 12M18 6 6 18" />
+              </svg>
+            ) : (
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                className="h-5 w-5"
+              >
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            )}
           </button>
         </div>
-
-        {/* ==================================================
-            MOBILE MENU TOGGLE
-        ================================================== */}
-
-        <button
-          type="button"
-          onClick={() => {
-            setMobileOpen((prev) => !prev);
-            setLogoutError("");
-          }}
-          aria-expanded={mobileOpen}
-          aria-label="Toggle navigation menu"
-          className="
-            flex h-10 w-10 shrink-0 items-center justify-center rounded-full
-            border border-[#EFEFED] bg-white text-[#141414]
-            shadow-[0_2px_8px_rgba(0,0,0,0.04)]
-            transition-all duration-200
-            hover:bg-[#F7F7F5] hover:shadow-[0_6px_20px_rgba(0,0,0,0.08)]
-            focus-visible:outline-none
-            focus-visible:ring-2 focus-visible:ring-[#F86B2B]
-            focus-visible:ring-offset-2
-            lg:hidden
-          "
-        >
-          {mobileOpen ? (
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              className="h-5 w-5"
-            >
-              <path d="m6 6 12 12M18 6 6 18" />
-            </svg>
-          ) : (
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              className="h-5 w-5"
-            >
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          )}
-        </button>
       </div>
 
       {/* ======================================================
-          MOBILE / TABLET MENU (Premium card, 20px radius)
+          MOBILE / TABLET MENU
       ====================================================== */}
 
       {mobileOpen && (
@@ -1525,6 +1580,7 @@ const NavBar = () => {
           "
         >
           {/* Mobile Nav Links */}
+
           <div>
             <p className="mb-3 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
               Navigation
@@ -1553,10 +1609,14 @@ const NavBar = () => {
                         {active && (
                           <span className="h-1.5 w-1.5 rounded-full bg-[#F86B2B]" />
                         )}
+
                         {item.label}
                       </span>
+
                       {active && (
-                        <span className="text-[11px] text-white/60">●</span>
+                        <span className="text-[11px] text-white/60">
+                          ●
+                        </span>
                       )}
                     </Link>
                   </li>
@@ -1566,6 +1626,7 @@ const NavBar = () => {
           </div>
 
           {/* Mobile Auth Section */}
+
           <div className="mt-5 border-t border-[#EFEFED] pt-5">
             {!user ? (
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -1610,6 +1671,7 @@ const NavBar = () => {
                 <div className="mt-3">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF1E9] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#F86B2B]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#F86B2B]" />
+
                     {user.role || "candidate"}
                   </span>
                 </div>
@@ -1632,11 +1694,39 @@ const NavBar = () => {
                       stroke="currentColor"
                       strokeWidth="1.8"
                     >
-                      <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                      <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                      <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                      <rect
+                        x="3"
+                        y="3"
+                        width="7"
+                        height="7"
+                        rx="1.5"
+                      />
+
+                      <rect
+                        x="14"
+                        y="3"
+                        width="7"
+                        height="7"
+                        rx="1.5"
+                      />
+
+                      <rect
+                        x="14"
+                        y="14"
+                        width="7"
+                        height="7"
+                        rx="1.5"
+                      />
+
+                      <rect
+                        x="3"
+                        y="14"
+                        width="7"
+                        height="7"
+                        rx="1.5"
+                      />
                     </svg>
+
                     Go to Dashboard
                   </Link>
                 )}
