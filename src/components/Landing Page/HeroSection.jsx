@@ -42,54 +42,88 @@ const HEROsection = ({ onAction }) => {
     <section
       id="home"
       aria-label="JobNest Hero Section"
-      className="relative flex min-h-screen items-center overflow-hidden bg-[#F7F4F1] text-[#121212]"
+      className="relative flex min-h-screen items-center overflow-hidden bg-[#F4F4F2] text-[#141414]"
     >
-      {/* Very subtle warm ambient glow — NOT a full gradient */}
+      {/* ============ AMBIENT GLOWS ============ */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(200,50,20,0.10),transparent_60%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_at_top,rgba(248,107,43,0.14),transparent_62%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-40 -left-40 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(248,107,43,0.08),transparent_70%)]"
       />
 
-      {/* Watermark */}
+      {/* ============ WATERMARK ============ */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-24 z-0 flex select-none justify-center overflow-hidden"
       >
-        <span className="whitespace-nowrap text-[6rem] font-bold leading-none tracking-tighter text-white/60 sm:text-[10rem] lg:text-[14rem]">
+        <span className="whitespace-nowrap text-[6rem] font-bold leading-none tracking-tighter text-white/70 sm:text-[10rem] lg:text-[14rem]">
           FIND YOUR DREAM
         </span>
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 pb-16 pt-32 sm:px-6 lg:px-8">
         {/* ============ TOP 3-COLUMN GRID ============ */}
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
-          {/* LEFT — Hero Copy + CTAs */}
-          <div className="space-y-6 lg:col-span-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C83214]">
-              AI-Powered Hiring Engine
-            </p>
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8">
 
-            <h1 className="text-4xl font-bold leading-[1.05] tracking-[-0.02em] text-[#121212] sm:text-5xl">
+          {/* ==================================================
+              LEFT — Hero Copy + CTAs
+          ================================================== */}
+          <div className="space-y-6 lg:col-span-4">
+
+            {/* Eyebrow — soft orange pill with sparkle */}
+            <span
+              className="
+                inline-flex items-center gap-1.5 rounded-full
+                bg-[#FFF1E9] px-3.5 py-1.5
+                text-[11px] font-semibold uppercase tracking-[0.18em]
+                text-[#F86B2B]
+              "
+            >
+              <svg
+                className="h-3 w-3"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z" />
+              </svg>
+              AI-Powered Hiring Engine
+            </span>
+
+            {/* H1 — stronger hierarchy, gradient accent */}
+            <h1 className="text-[2.75rem] font-extrabold leading-[1.02] tracking-[-0.03em] text-[#141414] sm:text-[3.25rem]">
               Your
-              <span className="block text-[#C83214]">Dream Job</span>
+              <span className="block bg-gradient-to-br from-[#FF8A4C] via-[#F86B2B] to-[#E85D1F] bg-clip-text text-transparent">
+                Dream Job
+              </span>
             </h1>
 
-            <p className="max-w-md text-sm leading-relaxed text-[#6B7280]">
+            <p className="max-w-md text-[15px] leading-relaxed text-[#6B7280]">
               Say goodbye to the ordinary job hunt. Discover personalized
               career opportunities that match your skills, powered by our
               smart AI engine.
             </p>
 
-            {/* CTA row — white pill + dark pill (reference button style) */}
+            {/* CTA row — orange gradient primary + white secondary pill */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => handleAction("jobs")}
                 className="
                   inline-flex cursor-pointer items-center gap-2 rounded-full
-                  bg-[#0D0D0D] px-6 py-3 text-[13px] font-semibold text-white
-                  shadow-[0_8px_20px_rgba(0,0,0,0.15)]
-                  transition-all duration-200 hover:bg-[#222] hover:-translate-y-0.5
+                  bg-gradient-to-br from-[#FF8A4C] to-[#F26522]
+                  px-6 py-3.5 text-[13px] font-semibold text-white
+                  shadow-[0_10px_28px_rgba(248,107,43,0.32)]
+                  transition-all duration-200
+                  hover:from-[#FF7A3A] hover:to-[#E85D1F]
+                  hover:-translate-y-0.5
+                  hover:shadow-[0_14px_34px_rgba(248,107,43,0.44)]
+                  focus-visible:outline-none
+                  focus-visible:ring-2 focus-visible:ring-[#F86B2B]
+                  focus-visible:ring-offset-2
                 "
               >
                 <span>Explore Jobs</span>
@@ -101,30 +135,53 @@ const HEROsection = ({ onAction }) => {
                 onClick={() => handleAction("demo")}
                 className="
                   inline-flex cursor-pointer items-center gap-2 rounded-full
-                  border border-[#E5E7EB] bg-white px-6 py-3 text-[13px]
-                  font-medium text-[#121212] shadow-sm
-                  transition-all duration-200 hover:bg-[#F3F4F6] hover:-translate-y-0.5
+                  border border-[#EFEFED] bg-white px-6 py-3.5 text-[13px]
+                  font-medium text-[#141414] shadow-[0_2px_8px_rgba(0,0,0,0.04)]
+                  transition-all duration-200
+                  hover:border-[#DDDDDB] hover:bg-[#F7F7F5]
+                  hover:-translate-y-0.5
+                  hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)]
+                  focus-visible:outline-none
+                  focus-visible:ring-2 focus-visible:ring-[#F86B2B]
+                  focus-visible:ring-offset-2
                 "
               >
-                <span>▶ Live Pipeline</span>
+                <span className="text-[#F86B2B]">▶</span>
+                <span>Live Pipeline</span>
               </button>
             </div>
 
-            {/* Pipeline Preview pill */}
-            <div className="flex max-w-sm items-center gap-3 rounded-full border border-[#E5E7EB] bg-white p-1.5 pr-5 shadow-[0_6px_20px_rgba(80,20,0,0.06)]">
+            {/* Pipeline Preview card */}
+            <div
+              className="
+                flex max-w-sm items-center gap-3 rounded-full
+                border border-[#EFEFED] bg-white p-1.5 pr-5
+                shadow-[0_6px_20px_rgba(0,0,0,0.05)]
+                transition-all duration-200
+                hover:shadow-[0_10px_28px_rgba(0,0,0,0.08)]
+              "
+            >
               <button
                 type="button"
                 onClick={() => handleAction("demo")}
                 aria-label="Preview AI hiring workflow"
                 className="
                   flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center
-                  rounded-full bg-[#C83214] text-white transition hover:bg-[#A5270F]
+                  rounded-full bg-gradient-to-br from-[#FF8A4C] to-[#F26522]
+                  text-white shadow-[0_6px_16px_rgba(248,107,43,0.36)]
+                  transition-all duration-200
+                  hover:from-[#FF7A3A] hover:to-[#E85D1F]
+                  hover:scale-105
+                  hover:shadow-[0_8px_22px_rgba(248,107,43,0.48)]
+                  focus-visible:outline-none
+                  focus-visible:ring-2 focus-visible:ring-[#F86B2B]
+                  focus-visible:ring-offset-2
                 "
               >
                 <span className="ml-0.5 text-xs">▶</span>
               </button>
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-[#121212]">
+                <p className="text-[13px] font-semibold text-[#141414]">
                   Live Pipeline Preview
                 </p>
                 <p className="truncate text-[11px] text-[#6B7280]">
@@ -134,9 +191,12 @@ const HEROsection = ({ onAction }) => {
             </div>
           </div>
 
-          {/* CENTER — Spotlight Card (reference white-card style) */}
+          {/* ==================================================
+              CENTER — Spotlight Card (reference "Total Earnings" vibe)
+          ================================================== */}
           <div className="relative flex justify-center lg:col-span-4">
             <div className="relative w-full max-w-sm">
+
               {/* Floating callout pills */}
               {CALLOUTS.map((item, i) => {
                 const isSelected = item.id === activeCallout;
@@ -150,10 +210,10 @@ const HEROsection = ({ onAction }) => {
                     key={item.id}
                     type="button"
                     onClick={() => setActiveCallout(item.id)}
-                    className={`absolute z-20 cursor-pointer rounded-full border px-4 py-2 text-[11px] font-medium transition-all duration-200 ${pos} ${
+                    className={`absolute z-20 cursor-pointer rounded-full border px-4 py-2 text-[11px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F86B2B] focus-visible:ring-offset-2 ${pos} ${
                       isSelected
-                        ? "border-[#0D0D0D] bg-[#0D0D0D] text-white shadow-[0_8px_20px_rgba(0,0,0,0.18)]"
-                        : "border-[#E5E7EB] bg-white text-[#6B7280] hover:text-[#121212] hover:border-[#D1D5DB]"
+                        ? "border-[#1A1A1A] bg-[#1A1A1A] text-white shadow-[0_10px_24px_rgba(0,0,0,0.22)]"
+                        : "border-[#EFEFED] bg-white text-[#6B7280] shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:-translate-y-0.5 hover:border-[#DDDDDB] hover:text-[#141414] hover:shadow-[0_8px_24px_rgba(0,0,0,0.10)]"
                     }`}
                   >
                     {item.label}
@@ -161,70 +221,117 @@ const HEROsection = ({ onAction }) => {
                 );
               })}
 
-              {/* Main white spotlight card */}
-              <div className="relative z-10 mx-auto w-80 rounded-[24px] bg-white p-6 shadow-[0_12px_32px_rgba(80,20,0,0.08)] sm:w-96">
-                {/* Header */}
-                <div className="flex items-center justify-between border-b border-[#F3F4F6] pb-4">
-                  <div>
-                    <p className="text-[10px] font-medium uppercase tracking-widest text-[#9CA3AF]">
+              {/* Main spotlight card — orange-gradient top + white body */}
+              <div className="relative z-10 mx-auto w-80 overflow-hidden rounded-[20px] bg-white shadow-[0_16px_40px_rgba(0,0,0,0.10)] sm:w-96">
+
+                {/* ===== ORANGE GRADIENT HEADER BLOCK ===== */}
+                <div className="relative overflow-hidden bg-gradient-to-br from-[#FF8A4C] via-[#F86B2B] to-[#E85D1F] px-6 py-6 text-white">
+                  {/* subtle decorative glow */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/15 blur-2xl"
+                  />
+
+                  <div className="relative">
+                    <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-white/80">
                       Top Candidate Match
                     </p>
-                    <p className="mt-0.5 text-lg font-semibold text-[#121212]">
-                      Ayesha Tariq
+
+                    <div className="mt-2 flex items-start justify-between gap-3">
+                      <p className="text-[22px] font-bold leading-tight tracking-[-0.01em] text-white">
+                        Ayesha Tariq
+                      </p>
+
+                      <span
+                        className="
+                          shrink-0 rounded-full bg-white px-3 py-1.5
+                          text-xs font-bold text-[#F86B2B]
+                          shadow-[0_4px_12px_rgba(0,0,0,0.12)]
+                        "
+                      >
+                        96% Fit
+                      </span>
+                    </div>
+
+                    {/* tiny role line */}
+                    <p className="mt-1 text-[11px] font-medium text-white/85">
+                      Backend / AI Engineer · Screening 8.9 / 10
                     </p>
                   </div>
-                  <span className="rounded-full bg-[#FEF2F2] px-3 py-1.5 text-xs font-bold text-[#C83214]">
-                    96% Fit
-                  </span>
                 </div>
 
-                {/* Details */}
-                <div className="mt-5 space-y-3 text-[13px]">
-                  <div className="flex justify-between gap-4">
-                    <span className="text-[#6B7280]">Role</span>
-                    <span className="font-medium text-[#121212]">
-                      Backend / AI Engineer
-                    </span>
+                {/* ===== WHITE DETAILS SECTION ===== */}
+                <div className="px-6 pb-6 pt-5">
+                  <div className="space-y-3 text-[13px]">
+                    <div className="flex justify-between gap-4">
+                      <span className="text-[#6B7280]">Role</span>
+                      <span className="font-medium text-[#141414]">
+                        Backend / AI Engineer
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-[#6B7280]">CV Extraction</span>
+                      <span className="font-medium text-[#141414]">
+                        Python, Django, NLP
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-[#6B7280]">Screening Score</span>
+                      <span className="font-medium text-[#141414]">
+                        8.9 / 10
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-between gap-4">
-                    <span className="text-[#6B7280]">CV Extraction</span>
-                    <span className="font-medium text-[#121212]">
-                      Python, Django, NLP
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <span className="text-[#6B7280]">Screening Score</span>
-                    <span className="font-medium text-[#121212]">8.9 / 10</span>
-                  </div>
-                </div>
 
-                {/* Dark tooltip-style info box (reference black tooltip) */}
-                <div className="mt-5 rounded-[16px] bg-[#0D0D0D] p-3.5 text-[11px] leading-relaxed text-white/85">
-                  <span className="font-semibold text-white">
-                    {selectedCallout.label}:{" "}
-                  </span>
-                  {selectedCallout.detail}
+                  {/* Dark tooltip info box */}
+                  <div className="mt-5 rounded-[14px] bg-[#1A1A1A] p-3.5 text-[11px] leading-relaxed text-white/85">
+                    <span className="font-semibold text-white">
+                      {selectedCallout.label}:{" "}
+                    </span>
+                    {selectedCallout.detail}
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* RIGHT — Metrics + Learn More */}
-          <div className="flex flex-col justify-between space-y-6 lg:col-span-4 lg:items-end lg:text-right">
-            <div>
+          {/* ==================================================
+              RIGHT — Metrics card (with chart) + Learn More
+          ================================================== */}
+          <div className="flex flex-col space-y-5 lg:col-span-4 lg:items-end">
+
+            {/* METRIC CARD — label + big number + mini chart */}
+            <div className="w-full max-w-xs rounded-[20px] bg-white p-5 shadow-[0_16px_40px_rgba(0,0,0,0.08)]">
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9CA3AF]">
                 Avg. Shortlist Speed
               </p>
-              <p className="mt-1 text-5xl font-bold tracking-tight text-[#121212] tabular-nums sm:text-6xl">
-                3.4<span className="text-[#C83214]">x</span>
+
+              <p className="mt-1.5 text-5xl font-bold tracking-tight text-[#141414] tabular-nums sm:text-[56px]">
+                3.4<span className="text-[#F86B2B]">x</span>
               </p>
-              <p className="mt-1 text-sm text-[#6B7280]">
+
+              <p className="mt-1 text-xs text-[#6B7280]">
                 Faster screening with automated scoring
               </p>
+
+              {/* Decorative mini bar chart — reference chart rhythm */}
+              <div
+                className="mt-4 flex h-14 items-end gap-1.5"
+                aria-hidden="true"
+              >
+                {[38, 62, 48, 82, 58, 96, 70].map((h, i) => (
+                  <div
+                    key={i}
+                    className="flex-1 rounded-t-md bg-gradient-to-t from-[#F26522] to-[#FF8A4C]"
+                    style={{ height: `${h}%` }}
+                  />
+                ))}
+              </div>
             </div>
 
+            {/* Signal Over Noise */}
             <div className="max-w-xs">
-              <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-[#121212]">
+              <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-[#141414]">
                 Signal Over Noise.
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-[#6B7280]">
@@ -234,13 +341,13 @@ const HEROsection = ({ onAction }) => {
             </div>
 
             {/* Evaluation mini-card */}
-            <div className="w-full max-w-xs rounded-[24px] bg-white p-4 shadow-[0_12px_32px_rgba(80,20,0,0.08)]">
+            <div className="w-full max-w-xs rounded-[20px] bg-white p-4 shadow-[0_16px_40px_rgba(0,0,0,0.08)]">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0D0D0D] text-xs font-bold text-white">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br from-[#FF8A4C] to-[#F26522] text-xs font-bold text-white shadow-[0_8px_18px_rgba(248,107,43,0.36)]">
                   AI
                 </div>
                 <div className="text-left">
-                  <p className="text-[13px] font-semibold text-[#121212]">
+                  <p className="text-[13px] font-semibold text-[#141414]">
                     Multi-Stage Evaluation
                   </p>
                   <p className="text-[11px] text-[#6B7280]">
@@ -250,6 +357,7 @@ const HEROsection = ({ onAction }) => {
               </div>
             </div>
 
+            {/* Learn More pill */}
             <a
               href="#features"
               onClick={(e) => {
@@ -259,9 +367,17 @@ const HEROsection = ({ onAction }) => {
                 }
               }}
               className="
-                inline-flex items-center gap-2 rounded-full border border-[#E5E7EB]
-                bg-white px-6 py-3 text-[12px] font-semibold text-[#121212]
-                shadow-sm transition-all duration-200 hover:bg-[#F3F4F6]
+                inline-flex items-center gap-2 rounded-full
+                border border-[#EFEFED] bg-white px-6 py-3
+                text-[12px] font-semibold text-[#141414]
+                shadow-[0_2px_8px_rgba(0,0,0,0.04)]
+                transition-all duration-200
+                hover:border-[#DDDDDB] hover:bg-[#F7F7F5]
+                hover:-translate-y-0.5
+                hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)]
+                focus-visible:outline-none
+                focus-visible:ring-2 focus-visible:ring-[#F86B2B]
+                focus-visible:ring-offset-2
               "
             >
               Learn More ↓
@@ -270,16 +386,22 @@ const HEROsection = ({ onAction }) => {
         </div>
 
         {/* ============ BOTTOM FEATURE PILL STRIP ============ */}
-        <div className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] pt-8">
+        <div className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEFED] pt-8">
           {FEATURE_PILLS.map((pill) => (
             <span
               key={pill}
               className="
-                rounded-full border border-[#E5E7EB] bg-white px-5 py-2
-                text-xs font-medium text-[#6B7280] shadow-sm
-                transition-all duration-200 hover:text-[#121212] hover:border-[#D1D5DB]
+                inline-flex cursor-default items-center gap-2
+                rounded-full border border-[#EFEFED] bg-white
+                px-5 py-2 text-xs font-medium text-[#6B7280]
+                shadow-[0_2px_8px_rgba(0,0,0,0.04)]
+                transition-all duration-200
+                hover:-translate-y-0.5 hover:border-[#DDDDDB]
+                hover:text-[#141414]
+                hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)]
               "
             >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F86B2B]" />
               {pill}
             </span>
           ))}
