@@ -966,11 +966,12 @@ const NavBar = () => {
   // USER INFORMATION
   // ==========================================================
 
-  const dashboardHref =
-    DASHBOARD_ROUTES[user?.role?.toLowerCase()] || null;
+  const userRole = user?.role?.toLowerCase();
 
-  const isCandidate =
-    user?.role?.toLowerCase() === "candidate";
+  const dashboardHref = DASHBOARD_ROUTES[userRole] || null;
+
+  // Notification Bell is exclusively for Candidate accounts.
+  const showNotificationBell = userRole === "candidate";
 
   const userInitial =
     user?.full_name?.trim()?.charAt(0)?.toUpperCase() || "U";
@@ -1088,9 +1089,9 @@ const NavBar = () => {
     }
   };
 
-  // ==========================================================
+  // ============================================================
   // REUSABLE USER PROFILE CONTENT
-  // ==========================================================
+  // ============================================================
 
   const ProfileInformation = ({ compact = false }) => (
     <div className="flex min-w-0 items-center gap-3">
@@ -1509,10 +1510,10 @@ const NavBar = () => {
 
           {/* ==================================================
               NOTIFICATION BELL
-              Candidate users only
+              CANDIDATE USERS ONLY
           ================================================== */}
 
-          {isCandidate && (
+          {showNotificationBell && (
             <NotificationBell
               notificationsHref={dashboardHref}
             />
