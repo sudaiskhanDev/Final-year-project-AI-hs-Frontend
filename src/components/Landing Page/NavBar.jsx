@@ -1755,7 +1755,7 @@ const NavBar = () => {
             )}
           </div>
         </div>
-      )}
+      )} 
     </header>
   );
 };
