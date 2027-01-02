@@ -10,6 +10,11 @@ const NAV_ITEMS = [
     icon: "layout-dashboard",
   },
   {
+    id: "master-data",
+    label: "Master Data",
+    icon: "database",
+  },
+  {
     id: "profile",
     label: "My Profile",
     icon: "user-round",
@@ -23,6 +28,14 @@ const ICONS = {
       <rect x="13" y="3" width="8" height="5" rx="2" />
       <rect x="13" y="10" width="8" height="11" rx="2" />
       <rect x="3" y="13" width="8" height="8" rx="2" />
+    </svg>
+  ),
+
+  database: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+      <ellipse cx="12" cy="5" rx="8" ry="3" />
+      <path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
+      <path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" />
     </svg>
   ),
 

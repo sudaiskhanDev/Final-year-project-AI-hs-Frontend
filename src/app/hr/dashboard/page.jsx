@@ -5,9 +5,11 @@ import React, { useState } from "react";
 import NavBar from "@/components/Landing Page/NavBar";
 import Sidebar from "@/components/HR/Sidebar";
 import Profile from "@/components/HR/Profile";
+import MasterData from "@/components/HR/MasterData";
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard" },
+  { id: "master-data", label: "Master Data" },
   { id: "my-jobs", label: "My Jobs" },
   { id: "post-job", label: "Post a Job" },
   { id: "applications", label: "Applications" },
@@ -36,6 +38,9 @@ export default function HRDashboard() {
             </p>
           </div>
         );
+
+      case "master-data":
+        return <MasterData />;
 
       case "profile":
         return <Profile />;
