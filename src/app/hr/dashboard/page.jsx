@@ -6,6 +6,7 @@ import NavBar from "@/components/Landing Page/NavBar";
 import Sidebar from "@/components/HR/Sidebar";
 import Profile from "@/components/HR/Profile";
 import MasterData from "@/components/HR/MasterData";
+import PostJob from "@/components/HR/PostJob";
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard" },
@@ -33,6 +34,7 @@ export default function HRDashboard() {
             <h2 className="text-2xl font-semibold text-[#281E1C]">
               Dashboard Overview
             </h2>
+
             <p className="mt-2 text-sm text-gray-500">
               Welcome to your JobNest HR workspace.
             </p>
@@ -42,14 +44,14 @@ export default function HRDashboard() {
       case "master-data":
         return <MasterData />;
 
+      case "post-job":
+        return <PostJob />;
+
       case "profile":
         return <Profile />;
 
       case "my-jobs":
         return <SectionPlaceholder title="My Jobs" />;
-
-      case "post-job":
-        return <SectionPlaceholder title="Post a Job" />;
 
       case "applications":
         return <SectionPlaceholder title="Applications" />;

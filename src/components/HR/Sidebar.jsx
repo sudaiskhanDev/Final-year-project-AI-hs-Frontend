@@ -10,6 +10,11 @@ const NAV_ITEMS = [
     icon: "layout-dashboard",
   },
   {
+    id: "post-job",
+    label: "Post a Job",
+    icon: "briefcase-business",
+  },
+  {
     id: "master-data",
     label: "Master Data",
     icon: "database",
@@ -28,6 +33,15 @@ const ICONS = {
       <rect x="13" y="3" width="8" height="5" rx="2" />
       <rect x="13" y="10" width="8" height="11" rx="2" />
       <rect x="3" y="13" width="8" height="8" rx="2" />
+    </svg>
+  ),
+
+  "briefcase-business": (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+      <rect x="3" y="7" width="18" height="14" rx="2" />
+      <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      <path d="M3 12h18" />
+      <path d="M10 12v2h4v-2" />
     </svg>
   ),
 
@@ -95,6 +109,7 @@ const Sidebar = ({ activeSection, setActiveSection }) => {
         <p className="text-xs font-medium text-[#514743]">
           JobNest HR Workspace
         </p>
+
         <p className="mt-1 text-[11px] text-gray-400">
           Recruitment Management
         </p>
