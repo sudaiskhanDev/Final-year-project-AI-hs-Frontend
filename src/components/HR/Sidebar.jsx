@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from "react";
@@ -13,6 +12,11 @@ const NAV_ITEMS = [
     id: "post-job",
     label: "Post a Job",
     icon: "briefcase-business",
+  },
+  {
+    id: "applications",
+    label: "Applications",
+    icon: "files",
   },
   {
     id: "master-data",
@@ -45,6 +49,14 @@ const ICONS = {
     </svg>
   ),
 
+  files: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+      <path d="M14 2H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6M8 13h8M8 17h8" />
+      <path d="M8 9h2" />
+    </svg>
+  ),
+
   database: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
       <ellipse cx="12" cy="5" rx="8" ry="3" />
@@ -73,7 +85,7 @@ const Sidebar = ({ activeSection, setActiveSection }) => {
       </div>
 
       {/* Navigation */}
-      <div className="flex-1 px-4 py-7">
+      <div className="flex-1 overflow-y-auto px-4 py-7">
         <p className="mb-4 px-3 text-[10px] font-semibold uppercase tracking-[2px] text-gray-400">
           Workspace
         </p>

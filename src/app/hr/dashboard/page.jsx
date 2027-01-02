@@ -7,6 +7,7 @@ import Sidebar from "@/components/HR/Sidebar";
 import Profile from "@/components/HR/Profile";
 import MasterData from "@/components/HR/MasterData";
 import PostJob from "@/components/HR/PostJob";
+import Applications from "@/components/HR/Applications";
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard" },
@@ -47,14 +48,14 @@ export default function HRDashboard() {
       case "post-job":
         return <PostJob />;
 
+      case "applications":
+        return <Applications />;
+
       case "profile":
         return <Profile />;
 
       case "my-jobs":
         return <SectionPlaceholder title="My Jobs" />;
-
-      case "applications":
-        return <SectionPlaceholder title="Applications" />;
 
       case "shortlisted":
         return <SectionPlaceholder title="Shortlisted Candidates" />;
